@@ -148,7 +148,7 @@ Pay per event:
 
 1. Save the input.
 2. **Schedule** → daily (or every few hours for hiring-heavy markets).
-3. Keep the same input — the board state lives in the default key-value store, so deltas survive between runs.
+3. Keep the same input — the board state lives in the named key-value store `hiring-signal-state`, so deltas survive between runs.
 4. Turn on `onlyNewSinceLastRun` if you only want the changes, and connect the dataset to Slack, Sheets, Airtable or a webhook.
 
 ## Notes and limits

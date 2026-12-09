@@ -2,8 +2,8 @@
     "actorSpecification": 1,
     "name": "hiring-signal-monitor",
     "title": "Hiring Signal Monitor — Company Job Board Tracker",
-    "description": "Track open roles at any company across Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor. Give a domain or careers URL: it finds the job board itself, returns every role with salary and location, and flags what is new or closed since the last run. Failed or unreadable companies are not charged.",
-    "version": "1.0",
+    "description": "Track open roles at any company across Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor. Give a domain or careers URL: it finds the job board itself, returns every role with salary and location, and flags what is new or closed since the last run. Unreadable companies are not charged.",
+    "version": "1.1",
     "buildTag": "latest",
     "meta": {
         "templateId": "python-start"
