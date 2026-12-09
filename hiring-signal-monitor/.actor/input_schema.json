@@ -45,15 +45,19 @@
                             "Workable",
                             "Personio",
                             "Teamtailor"
-                        ]
+                        ],
+                        "description": "Applicant tracking system that hosts the board."
                     },
                     "token": {
                         "title": "Board token",
                         "type": "string",
-                        "description": "Board token from the URL, e.g. 'stripe' for boards.greenhouse.io/stripe"
+                        "description": "Board token from the URL, e.g. 'stripe' for boards.greenhouse.io/stripe."
                     }
                 },
-                "required": ["ats", "token"]
+                "required": [
+                    "ats",
+                    "token"
+                ]
             },
             "maxItems": 200
         },
