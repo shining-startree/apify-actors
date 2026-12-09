@@ -1,0 +1,61 @@
+{
+    "title": "Link Preview API input",
+    "description": "Give it one or many URLs. Every URL becomes one preview record with the fields chat apps, CRMs, CMS imports and AI agents need to render a link.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "urls": {
+            "title": "URLs",
+            "type": "array",
+            "description": "One URL per line. A bare domain is accepted (example.com becomes https://example.com/). Duplicates and the #fragment are dropped before fetching.",
+            "editor": "stringList",
+            "prefill": [
+                "https://github.com/apify",
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "https://www.bbc.com/news"
+            ],
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "maxConcurrency": {
+            "title": "Pages fetched in parallel",
+            "type": "integer",
+            "description": "How many URLs are fetched at the same time. 8 is a good default for a few hundred URLs; lower it for one small site that rate-limits.",
+            "editor": "number",
+            "default": 8,
+            "minimum": 1,
+            "maximum": 40
+        },
+        "timeoutSecs": {
+            "title": "Timeout per request (seconds)",
+            "type": "integer",
+            "description": "How long to wait for one page. Slow pages that do not answer in time are reported as failed and are not charged.",
+            "editor": "number",
+            "default": 20,
+            "minimum": 5,
+            "maximum": 90
+        },
+        "includeImageDetails": {
+            "title": "Verify the preview image",
+            "type": "boolean",
+            "description": "Download the preview image (up to 2.5 MB) to confirm it loads and to report its real width, height, weight, format and dominant colour. One extra request per URL; leave it on unless you only need the tags.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "includeOembed": {
+            "title": "Read oEmbed data",
+            "type": "boolean",
+            "description": "When a page advertises an oEmbed endpoint (YouTube, Vimeo, many publishers), fetch it for author, provider and thumbnail fields. One extra request per URL that has one.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "userAgent": {
+            "title": "User-Agent (optional)",
+            "type": "string",
+            "description": "Send your own User-Agent instead of the default desktop Chrome one, for example when a site only answers a known crawler.",
+            "editor": "textfield"
+        }
+    }
+}

@@ -1,16 +1,16 @@
-# Apify Store 판매용 Actor 3종
+# Apify Store 판매용 Actor 4종
 
-찬별 님(별빛데이터랩)의 Apify Store 수익화용 Actor 세 개. 둘 다 브라우저·프록시 없이 **순수 HTTP(httpx + BeautifulSoup + apify SDK 4.x)** 로만 동작해서 서버비가 액터 1회당 1센트 미만이다.
+찬별 님(별빛데이터랩)의 Apify Store 수익화용 Actor 네 개. 전부 브라우저·프록시 없이 **순수 HTTP(httpx + BeautifulSoup + apify SDK 4.x)** 로만 동작해서 서버비가 액터 1회당 1센트 미만이다.
 
-| | Actor 1 | Actor 2 | Actor 3 |
-|---|---|---|---|
-| 폴더 | `shopify-ai-seo-auditor/` | `ai-crawler-schema-auditor/` | `hiring-signal-monitor/` |
-| 스토어 이름 | Shopify AI-Search, SEO & Lead Qualifier | AI Crawler, llms.txt & JSON-LD Auditor | Hiring Signal Monitor — Company Job Board Tracker |
-| 하는 일 | 쇼피파이 스토어 진단 + 리드 등급 | 아무 웹사이트의 AI 크롤러·llms.txt·JSON-LD 진단 | 회사 도메인 → ATS 자동 탐지 → 전 직무 + 신규/마감 채용 변화 |
-| 과금 이벤트 | `store-audited` **$0.02 / 스토어** | `site-audited` **$0.02 / 사이트** | `company-scanned` **$0.02 / 회사** (실패·미탐지 무과금) |
-| 검증 대상 | coloradobushcraft.com → **85점(A)**, 3개 상품 페이지 Product/Offer 정상, sales@ MX 확인 | ai-schema-generator → **85점(A)**, coloradobushcraft → 79점(B) | stripe.com → Greenhouse 738개, notion.so → Ashby 172개(신규 11), personio → 54개, teamtailor → 19개, huggingface → Workable 9개 |
-| 산출물 | 스토어당 레코드 1개 | 사이트당 도메인 레코드 1개 + 페이지 레코드 N개 | 회사당 회사 레코드 1개 + 직무 레코드 N개 |
-| 아이콘 | `icon-shopify-seo.png` | `icon-ai-crawler.png` | `icon-hiring-signal.png` |
+| | Actor 1 | Actor 2 | Actor 3 | Actor 4 |
+|---|---|---|---|---|
+| 폴더 | `shopify-ai-seo-auditor/` | `ai-crawler-schema-auditor/` | `hiring-signal-monitor/` | `link-preview-api/` |
+| 스토어 이름 | Shopify AI-Search, SEO & Lead Qualifier | AI Crawler, llms.txt & JSON-LD Auditor | Hiring Signal Monitor — Company Job Board Tracker | Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL |
+| 하는 일 | 쇼피파이 스토어 진단 + 리드 등급 | 아무 웹사이트의 AI 크롤러·llms.txt·JSON-LD 진단 | 회사 도메인 → ATS 자동 탐지 → 전 직무 + 신규/마감 채용 변화 | URL → 링크 미리보기 1건(제목·설명·이미지 실측·파비콘·OG·트위터카드·oEmbed·schema·리다이렉트) |
+| 과금 이벤트 | `store-audited` **$0.02 / 스토어** | `site-audited` **$0.02 / 사이트** | `company-scanned` **$0.02 / 회사** (실패·미탐지 무과금) | `preview-generated` **$0.01 / URL** (읽기 실패·빈 페이지 무과금) |
+| 검증 대상 | coloradobushcraft.com → **85점(A)** | ai-schema-generator → **85점(A)**, coloradobushcraft → 79점(B) | stripe.com → Greenhouse 738개, notion.so → Ashby 172개 | github.com → 1200×630 이미지 실측, YouTube → oEmbed + VideoObject, brunch.co.kr → OG 이미지 404 발견 |
+| 산출물 | 스토어당 레코드 1개 | 사이트당 도메인 레코드 1개 + 페이지 레코드 N개 | 회사당 회사 레코드 1개 + 직무 레코드 N개 | URL당 미리보기 레코드 1개 |
+| 아이콘 | `icon-shopify-seo.png` | `icon-ai-crawler.png` | `icon-hiring-signal.png` | `icon-link-preview.png` |
 
 ## 폴더 구조
 

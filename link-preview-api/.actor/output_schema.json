@@ -1,0 +1,19 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema of the Link Preview API",
+    "description": "One preview record per input URL in the default dataset, plus a SUMMARY record in the default key-value store.",
+    "properties": {
+        "results": {
+            "type": "string",
+            "title": "Link preview records",
+            "description": "One record per URL. ok=true records carry url, finalUrl, domain, statusCode, contentType, redirects, elapsedMs, fetchedAt, cardType (website | article | video | audio | product | profile | image | document) and preview (title, description, siteName, type, canonicalUrl, language, themeColor, image{url, alt, width, height, aspectRatio, bytes, format, dominantColor, loads, contentType, source, wasRelative}, icon, iconCandidates, manifestUrl, sources), plus twitter, oembed, structuredData, feeds and warnings. ok=false records carry error{code, message, statusCode} and are never charged.",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        },
+        "summary": {
+            "type": "string",
+            "title": "Run summary",
+            "description": "urlsRequested, previewsGenerated, failed, charged, skippedInputs, stoppedEarly (per-run spending limit reached), elapsedSecs, generatedAt and actorVersion.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
+        }
+    }
+}

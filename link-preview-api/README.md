@@ -1,0 +1,204 @@
+# Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL
+
+**First 500 previews free with Apify's $5 monthly credit · Pages that cannot be read are not charged**
+
+One URL in, one ready-to-show link preview out: title, description, site name, a **preview image verified with its real dimensions, weight and dominant colour**, favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feed discovery and the full redirect chain.
+
+Built for chat apps, CRMs, CMS imports, price/news aggregators and AI agents that need to unfurl links at scale — without a browser, a proxy, an API key, or a parser to maintain.
+
+## Why this instead of writing your own unfurler
+
+- **The image is checked, not just copied.** Most unfurlers hand back `og:image` and hope. This Actor downloads it (up to 2.5 MB), confirms it loads, and reports width, height, aspect ratio, bytes, format and an approximate dominant colour — so a 404 image or a 280×280 avatar is caught before it reaches your UI.
+- **Every field says where it came from.** `preview.sources` tells you whether the title is `og:title`, `twitter:title`, the HTML `<title>` or schema.org, so you can debug a page instead of guessing.
+- **oEmbed and schema.org in the same call.** YouTube, Vimeo and any publisher that advertises an oEmbed endpoint return author, provider and thumbnail; JSON-LD gives `types`, headline, author, publisher, dates and price/availability when the page is a product.
+- **Failures are data too.** A 403, a DNS failure, a PDF or an empty page comes back as a record with an error code and is **not charged**.
+- **Bulk without drama.** 8 URLs in parallel by default (up to 40), redirects followed by hand so the chain is reported, 3 MB HTML cap, per-request timeouts. No JavaScript rendering means no browser crashes and a few milliseconds of CPU per URL.
+
+## What you get per URL
+
+| Group | Fields |
+| --- | --- |
+| Basic | `url`, `finalUrl`, `domain`, `statusCode`, `contentType`, `elapsedMs`, `fetchedAt`, `redirects[]` |
+| Preview | `title`, `description`, `siteName`, `type`, `canonicalUrl`, `language`, `themeColor` |
+| Image | `url`, `alt`, `width`, `height`, `aspectRatio`, `bytes`, `format`, `dominantColor`, `loads`, `contentType`, `source`, `wasRelative` |
+| Icon | best icon plus `iconCandidates[]` (apple-touch, favicon, sizes), `manifestUrl` |
+| Social | `twitter.card`, `twitter.title`, `twitter.description`, `twitter.image`, `twitter.site`, `twitter.creator` |
+| Rich | `oembed` (type, title, author, provider, thumbnail), `structuredData` (types, headline, author, publisher, dates, offer), `feeds[]` |
+| Diagnostics | `cardType`, `warnings[]`, `preview.sources`, `error` |
+
+`cardType` is one of `website`, `article`, `video`, `audio`, `product`, `profile`, `image`, `document` — enough to choose a card layout without a second call.
+
+## Input
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `urls` | array of strings | — (required) | One URL per line. A bare domain works (`example.com` → `https://example.com`). Duplicates and `#fragment` are dropped. |
+| `maxConcurrency` | integer 1–40 | `8` | URLs fetched in parallel. |
+| `timeoutSecs` | integer 5–90 | `20` | Per-request timeout. Slow pages fail free. |
+| `includeImageDetails` | boolean | `true` | Download the preview image to verify it and measure it. One extra request per URL. |
+| `includeOembed` | boolean | `true` | Fetch the page's oEmbed endpoint when it advertises one. |
+| `userAgent` | string | desktop Chrome | Send your own User-Agent. |
+
+```json
+{
+  "urls": [
+    "https://github.com/apify",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "example.com"
+  ],
+  "maxConcurrency": 8,
+  "includeImageDetails": true
+}
+```
+
+## Output
+
+One record per URL. This is a real, unedited run against `https://github.com` (trimmed to the main fields):
+
+```json
+{
+  "url": "https://github.com",
+  "ok": true,
+  "kind": "html",
+  "finalUrl": "https://github.com",
+  "domain": "github.com",
+  "statusCode": 200,
+  "contentType": "text/html; charset=utf-8",
+  "redirects": [],
+  "elapsedMs": 193,
+  "fetchedAt": "2026-12-09T14:32:30+00:00",
+  "cardType": "website",
+  "preview": {
+    "title": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub",
+    "description": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build software that advances humanity.",
+    "siteName": "GitHub",
+    "type": "object",
+    "canonicalUrl": "https://github.com",
+    "language": "en",
+    "themeColor": "#1e2327",
+    "image": {
+      "url": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg",
+      "alt": "Join the world's most widely adopted, AI-powered developer platform…",
+      "wasRelative": false,
+      "source": "og:image",
+      "width": 1200,
+      "height": 630,
+      "aspectRatio": 1.905,
+      "bytes": 126590,
+      "format": "jpeg",
+      "dominantColor": "#f1f3f2",
+      "loads": true,
+      "contentType": "image/jpeg"
+    },
+    "icon": {
+      "url": "https://github.githubassets.com/favicons/favicon.png",
+      "rel": "alternate",
+      "sizes": null,
+      "type": "image/png",
+      "pixels": null
+    },
+    "manifestUrl": "https://github.com/manifest.json",
+    "sources": {
+      "title": "og:title",
+      "description": "og:description",
+      "siteName": "og:site_name",
+      "image": "og:image"
+    }
+  },
+  "twitter": {
+    "card": "summary_large_image",
+    "title": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub",
+    "description": "Join the world's most widely adopted, AI-powered developer platform…",
+    "image": "https://images.ctfassets.net/8aevphvgewt8/76epZKB2wF998m4e4bLLXn/c505f20b00ec70b88b1be5aec42c4be4/OG_image.jpg",
+    "site": "@github",
+    "creator": null
+  },
+  "oembed": null,
+  "structuredData": {
+    "types": [],
+    "primaryType": null,
+    "headline": null,
+    "author": null,
+    "publisher": null,
+    "datePublished": null,
+    "dateModified": null,
+    "offer": null
+  },
+  "feeds": [],
+  "warnings": [],
+  "error": null
+}
+```
+
+A YouTube watch page in the same run returns `cardType: "video"`, `oembed.provider_name: "YouTube"`, `oembed.author_name: "Rick Astley"` and `structuredData.types: ["VideoObject"]`.
+
+A page that cannot be read is reported, never charged:
+
+```json
+{
+  "url": "https://www.coupang.com",
+  "ok": false,
+  "kind": "error",
+  "domain": "coupang.com",
+  "statusCode": 403,
+  "preview": null,
+  "error": { "code": "http-403", "message": "The page answered HTTP 403", "statusCode": 403 }
+}
+```
+
+## Warnings
+
+`warnings[]` is short on purpose — only things that change how the card renders:
+
+| Code | Meaning |
+| --- | --- |
+| `no-title` / `no-description` / `no-image` | No tag of any kind for that field. |
+| `title-over-70-chars` / `description-over-200-chars` | Longer than most cards display. |
+| `image-did-not-load` | The `og:image` URL does not return an image (real example found in the wild: a Korean blog whose `og_image_large.png` is a 404). |
+| `image-below-600x315` | Smaller than the large cards on X, Facebook and LinkedIn want. |
+| `insecure-image-url` | `http://` image on an `https://` page; some clients drop it. |
+| `no-twitter-card` | No `twitter:card` tag, so X falls back to the generic card. |
+| `not-an-html-page` | The URL is a PDF or other non-HTML file; only `kind` and the content type are reported. |
+
+## Use it as an API
+
+Every Actor run is an HTTP API. This returns the preview records directly:
+
+```bash
+curl -s -X POST \
+  "https://api.apify.com/v2/acts/starlightseolab~link-preview-api/run-sync-get-dataset-items?token=$APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"urls":["https://github.com/apify","https://www.bbc.com/news"],"includeImageDetails":false}'
+```
+
+- **n8n / Make / Zapier**: run the Actor as a step and read the dataset items; `preview.title`, `preview.image.url` and `preview.icon.url` are ready to map into a message or a CMS record.
+- **AI agents / MCP**: the same call gives an agent the title, description and image of any link it is about to quote.
+- **Schedules**: unfurl a few hundred URLs per run on a schedule and keep the dataset as a preview cache.
+
+## Pricing
+
+**Pay per event: `preview-generated` — $0.01 per URL that returns preview data** ($20.00 / 1,000 on the Free plan, lower on paid plans). Apify's **$5 monthly credit is about 500 previews**.
+
+Not charged:
+
+- URLs that cannot be read (timeouts, DNS failures, 4xx/5xx, bot blocks, too many redirects)
+- HTML pages that carry no title, description or image at all
+- PDFs and other non-HTML documents (reported as `not-an-html-page`); a direct image URL does produce a preview and is charged
+- Duplicate URLs inside one run (charged once per final URL)
+
+Platform usage is **included** — there is no separate compute or proxy bill.
+
+## Limits and what this does not do
+
+- **No JavaScript rendering.** Tags injected client-side (some SPAs, some Shopify apps) are invisible to a plain HTTP fetch. That is the trade for speed and price; a browser-based fetch is a different product.
+- **No proxy.** Sites that block datacenter IPs (Cloudflare challenges, some marketplaces) come back as `http-403` and are free. That is a fact about the site, not a bug to retry.
+- **Body caps**: 3 MB of HTML, 2.5 MB per image, 512 KB per oEmbed response.
+- Icons are reported from the page's `<link rel="icon">` tags; the Actor does not download every candidate (the preview image is the one that is verified).
+- `dominantColor` is an approximation from a downscaled thumbnail, not a brand palette.
+
+## Development
+
+```bash
+python -m unittest discover -s tests -v   # 35 parser tests, no network
+python -m src.main                        # local run (reads INPUT.json from local storage)
+```
