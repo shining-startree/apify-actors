@@ -1,0 +1,18 @@
+{
+    "actorSpecification": 1,
+    "name": "ai-crawler-schema-auditor",
+    "title": "AI Crawler, llms.txt & JSON-LD Auditor",
+    "description": "Check any website's AI-search readiness: allow/block status of 8 AI crawlers in robots.txt, /llms.txt and /llms-full.txt validity, JSON-LD completeness per page, OpenGraph and canonical signals, 0-100 score with prioritised fixes.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "meta": {
+        "templateId": "python-start"
+    },
+    "readme": "../README.md",
+    "input": "./input_schema.json",
+    "dockerfile": "../Dockerfile",
+    "minMemoryMbytes": 256,
+    "maxMemoryMbytes": 2048,
+    "defaultMemoryMbytes": 512,
+    "usesStandbyMode": false
+}

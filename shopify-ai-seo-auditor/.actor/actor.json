@@ -1,0 +1,18 @@
+{
+    "actorSpecification": 1,
+    "name": "shopify-ai-seo-auditor",
+    "title": "Shopify AI-Search, SEO & Lead Qualifier",
+    "description": "Audit Shopify stores for AI search visibility: JSON-LD coverage, meta/alt issues, GPTBot/ClaudeBot/PerplexityBot access, contact email with MX check, 0-100 SEO score, prioritised fixes and a lead-quality tier.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "meta": {
+        "templateId": "python-empty"
+    },
+    "readme": "../README.md",
+    "input": "./input_schema.json",
+    "dockerfile": "../Dockerfile",
+    "minMemoryMbytes": 256,
+    "maxMemoryMbytes": 2048,
+    "defaultMemoryMbytes": 512,
+    "usesStandbyMode": false
+}

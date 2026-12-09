@@ -1,0 +1,88 @@
+# Apify Store 판매용 Actor 2종
+
+찬별 님(별빛데이터랩)의 Apify Store 수익화용 Actor 두 개. 둘 다 브라우저·프록시 없이 **순수 HTTP(httpx + BeautifulSoup + apify SDK 4.x)** 로만 동작해서 서버비가 액터 1회당 1센트 미만이다.
+
+| | Actor 1 | Actor 2 |
+|---|---|---|
+| 폴더 | `shopify-ai-seo-auditor/` | `ai-crawler-schema-auditor/` |
+| 스토어 이름 | Shopify AI-Search, SEO & Lead Qualifier | AI Crawler, llms.txt & JSON-LD Auditor |
+| 하는 일 | 쇼피파이 스토어 진단 + 리드 등급 | 아무 웹사이트의 AI 크롤러·llms.txt·JSON-LD 진단 |
+| 과금 이벤트 | `store-audited` **$0.02 / 스토어** | `site-audited` **$0.02 / 사이트** |
+| 검증 대상 | coloradobushcraft.com → **85점(A)**, 3개 상품 페이지 Product/Offer 정상, sales@ MX 확인 | ai-schema-generator → **85점(A)**, coloradobushcraft → 79점(B) |
+| 산출물 | 스토어당 레코드 1개 | 사이트당 도메인 레코드 1개 + 페이지 레코드 N개 |
+
+## 폴더 구조
+
+```
+shopify-ai-seo-auditor/
+  .actor/actor.json          # 액터 정의 (제목·설명·메모리)
+  .actor/input_schema.json   # 입력 폼 (storeUrls, checkProductsCount, extractContact)
+  Dockerfile                 # apify/actor-python:3.12
+  requirements.txt
+  src/main.py
+  README.md                  # 스토어 상세 페이지에 그대로 노출되는 영문 문서
+```
+
+두 폴더 구조는 동일하다(입력 스키마만 다름).
+
+## 배포 절차 (계정 생기면 이 순서대로)
+
+1. `apify.com` 가입 → Console → **Settings → Integrations** 에서 API 토큰 발급.
+2. 로컬에서 로그인:
+   ```bash
+   npm install -g apify-cli     # 또는 brew install apify-cli
+   apify login                  # 토큰 붙여넣기
+   ```
+3. 액터 폴더에서 배포(빌드 + 푸시):
+   ```bash
+   cd monetization/apify-actors/shopify-ai-seo-auditor
+   apify push                   # actor.json의 name으로 새 액터 생성 후 빌드
+   ```
+   `ai-crawler-schema-auditor`도 같은 방식으로 한 번 더.
+4. Console에서 각 액터 → **Publishing → Monetization** 설정:
+
+   | 항목 | Actor 1 | Actor 2 |
+   |---|---|---|
+   | 과금 모델 | Pay per event | Pay per event |
+   | 주 이벤트 | `store-audited` = $0.02 | `site-audited` = $0.02 |
+   | `apify-default-dataset-item` | **삭제** | **삭제** |
+   | `apify-actor-start` | 기본값 유지 | 기본값 유지 |
+   | 실행당 최소 최대비용 | $0.20 | $0.20 |
+
+   이벤트 이름은 코드의 `Actor.charge("store-audited")` / `Actor.charge("site-audited")` 와 **정확히 같아야** 한다. 다르면 결제가 무시된다.
+5. **Publish to Store** 신청 → 심사(보통 1~3일). 심사에서 보는 것: README 품질, 입력 예시, 실제 실행 성공, 요금 투명성 — 세 가지 모두 README에 들어가 있다.
+6. 배포 후 한 번 테스트 실행해서 `store-audited`/`site-audited` 이벤트가 결제되는지 Console의 **Analytics → Revenue** 에서 확인.
+
+## 로컬 실행
+
+```bash
+cd monetization/apify-actors/shopify-ai-seo-auditor
+pip install -r requirements.txt
+python3 src/main.py ../.local-test/actor1-input.json
+# 결과: storage/datasets/default/000000001.json
+```
+
+로컬에서는 `Actor.charge()`가 경고만 남기고 넘어가므로(과금 없음) 실제 실행과 동일하게 동작한다. 테스트 입력 파일은 `monetization/apify-actors/.local-test/` 에 있다.
+
+## 검증 결과 요약 (2026-12-09)
+
+- **Actor 1** — `https://www.coloradobushcraft.com/`
+  - Shopify 확인(신호 6개), 상품 69개 추정(상품 사이트맵), 가격 $35~$60, 통화 USD
+  - 홈페이지 JSON-LD 0개 → Product 스키마는 상품 페이지에만 있음(3/3), AggregateRating·Breadcrumb 없음
+  - GPTBot/ClaudeBot/PerplexityBot/OAI-SearchBot 모두 허용, robots.txt·sitemap 정상
+  - `sales@coloradobushcraft.com` 발견 + MX 검증 성공, 소셜 3개
+  - SEO 점수 **85(A)**, 리드 등급 B, 수정 우선순위 4건
+  - 비쇼피파이 사이트(`ai-schema-generator`)를 넣으면 Shopify 아님·리드 C로 정상 분류
+  - 죽은 도메인/403 사이트 → `status: "error"`, `seoScore: null`, robots는 계속 보고
+- **Actor 2** — `https://shining-startree.github.io/ai-schema-generator/`
+  - robots.txt를 하위 경로(`/ai-schema-generator/robots.txt`)에서 찾아냄, 8종 크롤러 허용 확인
+  - llms.txt 없음 → 수정 1순위로 지적, JSON-LD(FAQPage·SoftwareApplication) 정상
+  - AI 준비 점수 **85(A)**
+  - `coloradobushcraft.com` → 79(B). Shopify가 넣어 둔 `/llms.txt`(5,876B)를 "valid"로 인식
+  - 실제 차단 탐지 검증: nytimes.com = 8종 전부 blocked, theguardian.com = ClaudeBot/PerplexityBot/CCBot/Applebot-Extended blocked, openai.com = 전부 allowed
+  - 403 사이트(nytimes) → `status: "error"`, 점수 null, **차단된 크롤러 목록은 그대로 보고**
+
+## 남은 일
+
+- Apify 계정 생성·약관 동의·배포·스토어 심사 신청은 찬별 님이 직접 해야 한다(계정·결제 주체 문제).
+- 배포 후 첫 실행에서 남은 이슈가 있으면 `src/main.py`를 고쳐 다시 `apify push` 하면 된다.

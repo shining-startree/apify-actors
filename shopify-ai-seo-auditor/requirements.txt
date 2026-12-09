@@ -1,0 +1,4 @@
+apify~=4.3.0
+httpx~=0.29.0
+beautifulsoup4~=4.15.0
+lxml~=6.1.3

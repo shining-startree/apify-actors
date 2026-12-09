@@ -1,0 +1,47 @@
+{
+    "title": "AI Crawler, llms.txt & JSON-LD Auditor input",
+    "description": "Give it any website URLs. It reports whether the major AI crawlers may read the site, whether llms.txt exists and is valid, how complete the JSON-LD is, and an AI-readiness score.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "urls": {
+            "title": "Website URLs",
+            "type": "array",
+            "description": "Sites to audit, one URL per line. Any page works: the crawler checks robots.txt, /llms.txt and the JSON-LD of the page you give it.",
+            "editor": "stringList",
+            "prefill": [
+                "https://shining-startree.github.io/ai-schema-generator/"
+            ],
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "checkLlmsTxt": {
+            "title": "Check llms.txt",
+            "type": "boolean",
+            "description": "Fetch /llms.txt and /llms-full.txt and validate their structure (title line, summary, markdown links, size). Adds one or two requests per site.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "checkRobotsTxt": {
+            "title": "Check robots.txt",
+            "type": "boolean",
+            "description": "Read robots.txt and report allow/block status for GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, CCBot and Applebot-Extended. Adds one request per site.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "maxPagesPerDomain": {
+            "title": "Pages per domain",
+            "type": "integer",
+            "description": "How many pages to audit per site: 1 = only the URL you provide, up to 5 = the URL plus internally linked pages (about, product, pricing, blog, FAQ first). Each extra page is one more request and one more dataset record.",
+            "editor": "number",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 5
+        }
+    },
+    "required": [
+        "urls"
+    ]
+}

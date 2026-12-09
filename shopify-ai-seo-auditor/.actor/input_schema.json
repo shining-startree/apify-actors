@@ -1,0 +1,40 @@
+{
+    "title": "Shopify AI-Search, SEO & Lead Qualifier input",
+    "description": "Give it Shopify store URLs. It audits AI-search visibility, structured data, on-page SEO and contactability, then scores the lead.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "storeUrls": {
+            "title": "Store URLs",
+            "type": "array",
+            "description": "Shopify stores to audit, one URL per line. A store homepage is enough (e.g. https://www.example-store.com). The audit finds products, robots.txt and sitemap itself.",
+            "editor": "stringList",
+            "prefill": [
+                "https://www.coloradobushcraft.com/"
+            ],
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "checkProductsCount": {
+            "title": "Product pages to sample",
+            "type": "integer",
+            "description": "How many product pages to fetch per store for JSON-LD, title and alt-text checks. 0 = skip product pages (fastest, homepage only). Higher = more accurate, slower, and one HTTP request per product. Maximum 50.",
+            "editor": "number",
+            "default": 10,
+            "minimum": 0,
+            "maximum": 50
+        },
+        "extractContact": {
+            "title": "Find contact email and socials",
+            "type": "boolean",
+            "description": "Scan the homepage (and the contact page when needed) for a business email and social profiles, then verify the email domain can receive mail via an MX check over DNS-over-HTTPS. Turn off to save one to three requests per store.",
+            "editor": "checkbox",
+            "default": true
+        }
+    },
+    "required": [
+        "storeUrls"
+    ]
+}
