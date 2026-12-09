@@ -1,0 +1,19 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema of the Hiring Signal Monitor",
+    "description": "One company record per input company plus one record per open role in the default dataset, and a SUMMARY record in the default key-value store.",
+    "properties": {
+        "results": {
+            "type": "string",
+            "title": "Company and job records",
+            "description": "Each company produces one record with recordType 'company' (company, domain, ats, boardToken, boardUrl, detection with foundBy and confidence, status, error, openRoles, jobsReturned, newRoles, closedRoles, firstRun, hiringMomentum, departments, topLocations, remoteRoles, remoteShare, salaryDisclosedRoles, salaryDisclosedShare, medianDaysOpen, newestPostingDaysAgo, oldestPostingDaysAgo, scannedAt) followed by one record per open role with recordType 'job' (jobId, title, department, team, location, locations, workplaceType, isRemote, employmentType, salaryMin, salaryMax, salaryCurrency, salaryPeriod, salarySummary, postedAt, daysOpen, url, isNew, firstSeenAt). Readable companies are charged, unreadable ones are not.",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        },
+        "summary": {
+            "type": "string",
+            "title": "Run summary",
+            "description": "requested, companiesScanned, companiesOk, companiesFailed, jobsReturned, newJobs, stoppedEarly (per-run spending limit reached), generatedAt and actorVersion.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
+        }
+    }
+}

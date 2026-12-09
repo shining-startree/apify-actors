@@ -1,0 +1,100 @@
+{
+    "title": "Hiring Signal Monitor input",
+    "description": "Give it company domains, careers-page URLs or ATS job-board URLs. It detects which job board the company uses, returns every open role, and reports hiring changes since the previous run.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "companies": {
+            "title": "Companies (domain, careers page or job-board URL)",
+            "type": "array",
+            "description": "One per line. Any of: a domain (stripe.com), a careers page (https://stripe.com/careers), or a job-board URL (https://jobs.ashbyhq.com/ramp). For a domain, the Actor looks for the job board on the company's own pages and, as a fallback, tries the company name against every supported ATS.",
+            "editor": "stringList",
+            "prefill": [
+                "stripe.com",
+                "ramp.com",
+                "notion.so"
+            ],
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "boards": {
+            "title": "Exact job boards (optional)",
+            "type": "array",
+            "description": "Skip detection when you already know the board: pick the ATS and paste its board token (the part after the ATS in the board URL, e.g. 'stripe' for boards.greenhouse.io/stripe).",
+            "editor": "json",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "ats": {
+                        "title": "ATS",
+                        "type": "string",
+                        "enum": [
+                            "greenhouse",
+                            "lever",
+                            "ashby",
+                            "workable",
+                            "personio",
+                            "teamtailor"
+                        ],
+                        "enumTitles": [
+                            "Greenhouse",
+                            "Lever",
+                            "Ashby",
+                            "Workable",
+                            "Personio",
+                            "Teamtailor"
+                        ]
+                    },
+                    "token": {
+                        "title": "Board token",
+                        "type": "string",
+                        "description": "Board token from the URL, e.g. 'stripe' for boards.greenhouse.io/stripe"
+                    }
+                },
+                "required": ["ats", "token"]
+            },
+            "maxItems": 200
+        },
+        "maxJobsPerCompany": {
+            "title": "Max jobs per company",
+            "type": "integer",
+            "description": "Cap on job records written per company (newest postings first). Company counts still cover every open role found.",
+            "editor": "number",
+            "default": 150,
+            "minimum": 1,
+            "maximum": 1000
+        },
+        "onlyNewSinceLastRun": {
+            "title": "Only new jobs since last run",
+            "type": "boolean",
+            "description": "Write only the roles that were not on the board at the previous run. Run this on a schedule to get a clean new-roles feed. The company record still reports all open, new and closed counts.",
+            "editor": "checkbox",
+            "default": false
+        },
+        "newWithinDays": {
+            "title": "First-run 'new' window (days)",
+            "type": "integer",
+            "description": "On the very first run there is no previous state, so a posting counts as new when it was published within this many days.",
+            "editor": "number",
+            "default": 7,
+            "minimum": 1,
+            "maximum": 90
+        },
+        "includeDescriptions": {
+            "title": "Include job descriptions",
+            "type": "boolean",
+            "description": "Add the full job description text to each record (up to 4,000 characters). Costs more tokens and makes records heavier; leave it off when you only need titles, salaries and links.",
+            "editor": "checkbox",
+            "default": false
+        },
+        "detectAts": {
+            "title": "Detect the job board automatically",
+            "type": "boolean",
+            "description": "Let the Actor find the board from the company's pages and, if that fails, from the company name. Turn it off to only accept job-board URLs and exact boards.",
+            "editor": "checkbox",
+            "default": true
+        }
+    }
+}
