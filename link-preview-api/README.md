@@ -177,7 +177,7 @@ curl -s -X POST \
 
 ## Pricing
 
-**Pay per event: `preview-generated` — $0.01 per URL that returns preview data** ($20.00 / 1,000 on the Free plan, lower on paid plans). Apify's **$5 monthly credit is about 500 previews**.
+**Pay per event: `preview-generated` — $0.01 per URL that returns preview data** ($10.00 / 1,000 on the Free plan, $9.00 / $8.00 / $7.00 per 1,000 on paid plans). Apify's **$5 monthly credit is about 500 previews**.
 
 Not charged:
 
