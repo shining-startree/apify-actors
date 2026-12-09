@@ -1,0 +1,17 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema of the AI Crawler, llms.txt & JSON-LD Auditor",
+    "description": "One domain record per site plus one record per audited page in the default dataset, and a SUMMARY record in the default key-value store.",
+    "properties": {
+        "results": {
+            "title": "Audited sites and pages",
+            "description": "Each site produces one domain record (recordType 'domain': url, domain, status, auditedAt, homepageStatus, finalUrl, https, responseTimeMs, robotsTxt, llmsTxt with validity and size, pagesAudited, pageUrls, pageSummary, scoreBreakdown, scoreNote, aiReadinessScore 0-100, grade, priorityFixes, errors) followed by one record per audited page (recordType 'page': url, status, title, titleLength, metaDescription, metaDescriptionLength, canonical, canonicalMatchesPage, noindex, h1, h1Count, wordCount, openGraph, twitterCard, expectedSchemaType, hasExpectedSchema, jsonLd types and completeness, pageScore, findings).",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        },
+        "summary": {
+            "title": "Run summary",
+            "description": "audited and requested counts, stoppedEarly (per-run spending limit reached), generatedAt and actorVersion.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
+        }
+    }
+}

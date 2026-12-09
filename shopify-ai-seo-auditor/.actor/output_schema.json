@@ -1,0 +1,17 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema of the Shopify AI-Search, SEO & Lead Qualifier",
+    "description": "One dataset record per Shopify store, plus a SUMMARY record in the default key-value store.",
+    "properties": {
+        "results": {
+            "title": "Audited stores",
+            "description": "One record per store URL. Top-level fields: storeUrl, inputUrl, domain, auditedAt, actorVersion, status ('ok' or 'error'), errors, homepageStatus, finalUrl, https, responseTimeMs, seoScore (0-100, null when the store could not be audited), seoGrade (A-F or 'n/a'), leadQuality {tier, score, reasons}, shopify (isShopify and detection signals, productCountEstimate, price range, currency), homepage and homepageJsonLd (title, meta, canonical, images/alt, headings, JSON-LD types and coverage), productPages (sampled product pages with JSON-LD Product/Offer/AggregateRating checks), aiCrawlerAccess (per-bot allow/block with the matching robots.txt rule), contact (emails, deliverableEmails verified by MX over DNS-over-HTTPS, socials), priorityFixes (severity, area, issue, fix, priority).",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        },
+        "summary": {
+            "title": "Run summary",
+            "description": "audited and requested counts, stoppedEarly (per-run spending limit reached), generatedAt and actorVersion.",
+            "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY"
+        }
+    }
+}
