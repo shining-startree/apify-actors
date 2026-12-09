@@ -1,5 +1,7 @@
 # AI Crawler, llms.txt & JSON-LD Auditor
 
+**First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
+
 Is this website readable — and citable — by AI answer engines? This Actor checks the four things that decide it: whether the major AI crawlers are allowed in, whether `/llms.txt` exists and is usable, whether the JSON-LD actually describes the page, and whether the page carries the machine-readable signals (canonical, OpenGraph, title, H1) assistants rely on.
 
 Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
@@ -78,11 +80,10 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
     "partiallyBlocked": []
   },
   "llmsTxt": {
-    "verdict": "missing",
-    "checkedUrls": ["https://shining-startree.github.io/llms.txt", "https://shining-startree.github.io/ai-schema-generator/llms.txt"],
+    "enabled": true,
     "files": {
-      "llms.txt":      { "exists": false, "status": 404, "verdict": "missing" },
-      "llms-full.txt": { "exists": false, "status": 404, "verdict": "missing" }
+      "llms.txt":      { "exists": true, "status": 200, "sizeBytes": 3573, "title": "# Starlight SEO Lab — AI Search & JSON-LD Tools", "linkCount": 7,  "sectionCount": 5, "hasSummaryBlock": true,  "verdict": "valid" },
+      "llms-full.txt": { "exists": true, "status": 200, "sizeBytes": 9020, "title": "# Starlight SEO Lab — full text",               "linkCount": 11, "sectionCount": 8, "hasSummaryBlock": false, "verdict": "valid" }
     }
   },
   "pageSummary": {
@@ -98,28 +99,19 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
     "typesSeen": { "Question": 2, "SoftwareApplication": 2, "FAQPage": 2 },
     "avgWordCount": 1627
   },
-  "aiReadinessScore": 85,
+  "aiReadinessScore": 100,
   "grade": "A",
   "scoreBreakdown": {
     "aiCrawlerAccess": { "ratio": 1.0, "weight": 25, "points": 25.0, "maxPoints": 25.0,
                          "note": "Share of the 8 AI crawlers with full access." },
-    "llmsTxt":         { "ratio": 0.0, "weight": 15, "points": 0.0, "maxPoints": 15.0,
+    "llmsTxt":         { "ratio": 1.0, "weight": 15, "points": 15.0, "maxPoints": 15.0, "verdict": "valid",
                          "note": "llms.txt present 60%, structurally valid 25%, llms-full.txt 15%." },
     "structuredData":  { "ratio": 1.0, "weight": 35, "points": 35.0, "maxPoints": 35.0,
                          "note": "JSON-LD coverage 35%, expected type 25%, no parse errors 15%, no missing fields 25%." },
     "pageSignals":     { "ratio": 1.0, "weight": 25, "points": 25.0, "maxPoints": 25.0,
                          "note": "Title 25%, indexable 25%, canonical 25%, OpenGraph image 25%." }
   },
-  "priorityFixes": [
-    {
-      "priority": 1,
-      "severity": "medium",
-      "area": "llms-txt",
-      "issue": "No /llms.txt",
-      "why": "llms.txt is the emerging convention that tells AI assistants what the site is and which pages matter; without it, assistants guess from raw HTML.",
-      "fix": "Publish /llms.txt: an H1 with the site name, a one-paragraph summary, and markdown links to the key pages grouped under ## sections."
-    }
-  ]
+  "priorityFixes": []
 }
 ```
 
@@ -161,12 +153,12 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 - `bots[*].status`: `allowed` (named and permitted), `allowed-by-wildcard` (only a `User-agent: *` group applies), `partially-blocked` (root is open but a sampled content path is closed), `blocked` (root closed), `not-specified` (no applicable rule — crawlable by default).
 - `canonicalMatchesPage` compares the canonical against the URL that was actually crawled, after redirects.
 - `expectedSchemaType` is inferred from the URL and page role (homepage → Organization, `/blog/…` → Article, `/product/…` → Product, `/faq` → FAQPage, `/pricing` → SoftwareApplication). When a page carries a different but valid entity type, the homepage is still credited and the gap is reported as a low-severity finding.
-- A site that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `aiReadinessScore: null` and the reason — and `robots.txt`, AI crawler access and `llms.txt` are still reported, because a 403 page often hides a very readable robots.txt.
+- A site that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `aiReadinessScore: null` and the reason — and `robots.txt`, AI crawler access and `llms.txt` are still reported, because a 403 page often hides a very readable robots.txt. Those records are not charged.
 - Scores are `null`, never fake zeros, when a site could not be audited.
 
 ## Pricing
 
-**Pay per event**: you are charged when a site has been audited and its records are in the dataset.
+**Pay per event**: you are charged when a site has been audited and its records are in the dataset. **A site that comes back `status: "error"` (403 bot wall, DNS failure, timeout) is reported to you and never charged.**
 
 | Event | Price | What it covers |
 | --- | --- | --- |

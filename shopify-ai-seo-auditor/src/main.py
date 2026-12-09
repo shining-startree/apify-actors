@@ -1504,8 +1504,15 @@ async def main() -> None:
                     Actor.log.info(
                         f"[{audited}/{len(urls)}] {record.get('storeUrl')} -> score {record.get('seoScore', 'n/a')}"
                     )
-                    keep_going = await charge(EVENT_STORE_AUDITED,
-                                              idempotency_key=f"store:{record.get('storeUrl')}")
+                    keep_going = True
+                    if record.get("status") != "error":
+                        keep_going = await charge(EVENT_STORE_AUDITED,
+                                                  idempotency_key=f"store:{record.get('storeUrl')}")
+                    else:
+                        # Blocked / failed / unreachable store: reported, never charged.
+                        Actor.log.info(
+                            f"No charge for {record.get('storeUrl')} (status: {record.get('status')})"
+                        )
                     if not keep_going:
                         stopped_early = True
                         Actor.log.warning("Per-run spending limit reached; stopping early.")

@@ -1,8 +1,10 @@
 # Shopify AI-Search, SEO & Lead Qualifier
 
+**First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
+
 Audit any Shopify store for how it shows up in Google **and** in AI answer engines (ChatGPT Search, Claude, Perplexity, Google AI Overviews) — then score the store as a sales lead.
 
-No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store.
+No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store. Give it a URL, get a scored audit: robots.txt and AI-crawler access, JSON-LD coverage, meta and alt gaps, a contactable email, and a prioritised fix list you can send to a prospect today.
 
 ## What it checks
 
@@ -148,12 +150,12 @@ One record per store. Example (real run against `https://www.coloradobushcraft.c
 - `aiCrawlerAccess.bots[*].status` is one of `allowed`, `allowed-by-wildcard`, `not-specified` (no rule at all — crawlable by default) or `blocked`.
 - `contact.mx.byEmail` holds the MX result per address, so you can tell a real inbox from a decorative one.
 - `leadQuality.tier` = **A** (real catalogue ≥ 10 products, reachable owner, score below 80 — i.e. something worth fixing), **B** (reachable store, smaller or already strong), **C** (no outreach route or not a Shopify store).
-- A store that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `seoScore: null` and the reason, so a 1,000-store list never has silent holes. `robots.txt` and AI crawler access are still reported in that case, because a 403 homepage often hides a very readable robots.txt.
+- A store that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `seoScore: null` and the reason, so a 1,000-store list never has silent holes — and it is not charged. `robots.txt` and AI crawler access are still reported in that case, because a 403 homepage often hides a very readable robots.txt.
 - Scores are `null`, never fake zeros, when a store could not be audited.
 
 ## Pricing
 
-This Actor uses **pay per event**: you pay only when a store has actually been audited and its record is in the dataset.
+This Actor uses **pay per event**: you pay only when a store has actually been audited and its record is in the dataset. **A store that comes back `status: "error"` (403 bot wall, DNS failure, timeout) is reported to you and never charged.**
 
 | Event | Price | What it covers |
 | --- | --- | --- |

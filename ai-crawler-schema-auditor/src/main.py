@@ -1240,8 +1240,16 @@ async def main() -> None:
                         f"[{audited}/{len(urls)}] {domain_record.get('url')} -> "
                         f"{domain_record.get('aiReadinessScore', 'n/a')} ({len(page_records)} page record(s))"
                     )
-                    keep_going = await charge(EVENT_SITE_AUDITED,
-                                              idempotency_key=f"site:{domain_record.get('url')}")
+                    keep_going = True
+                    if domain_record.get("status") != "error":
+                        keep_going = await charge(EVENT_SITE_AUDITED,
+                                                  idempotency_key=f"site:{domain_record.get('url')}")
+                    else:
+                        # Blocked / failed / unreachable site: reported, never charged.
+                        Actor.log.info(
+                            f"No charge for {domain_record.get('url')} "
+                            f"(status: {domain_record.get('status')})"
+                        )
                     if not keep_going:
                         stopped_early = True
                         Actor.log.warning("Per-run spending limit reached; stopping early.")
