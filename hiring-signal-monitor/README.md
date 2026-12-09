@@ -52,7 +52,7 @@ Salary is taken from the ATS's structured pay field where it exists (Lever, Ashb
 
 ## What "new since last run" means
 
-The Actor remembers the job ids it saw per board (default key-value store, one record per board).
+The Actor remembers the job ids it saw per board in a named key-value store (`hiring-signal-state`, one record per board) that persists between runs, so state survives even when a run's own storage does not.
 
 - **First run:** no history, so a role counts as new when it was published within `newWithinDays` (default 7). The company record says `firstRun: true`.
 - **Later runs:** any role that was not on the board last time is new, whatever its posting date. Roles that disappeared are counted in `closedRoles`.

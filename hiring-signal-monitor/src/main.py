@@ -41,6 +41,7 @@ REQUEST_TIMEOUT = 30.0
 MAX_BODY_BYTES = 25_000_000
 MAX_CONCURRENT_COMPANIES = 4
 MAX_SCAN_PAGES = 6
+STATE_STORE_NAME = "hiring-signal-state"  # named store: persists across runs, unlike a run's own storage
 STATE_KEY_PREFIX = "board-"
 MAX_STORED_JOB_IDS = 5000
 
@@ -883,7 +884,8 @@ async def read_board(fetcher: Fetcher, board: Board, include_descriptions: bool)
 
 async def load_state(key: str) -> dict[str, Any] | None:
     try:
-        value = await Actor.get_value(key)
+        store = await Actor.open_key_value_store(name=STATE_STORE_NAME)
+        value = await store.get_value(key)
     except Exception as exc:  # noqa: BLE001 - monitoring must work on a cold start
         Actor.log.warning(f"Could not read previous state for {key}: {exc}")
         return None
@@ -895,7 +897,8 @@ async def save_state(key: str, job_map: dict[str, str], scanned_at: str, count: 
         keep = sorted(job_map.items(), key=lambda item: item[1])[-MAX_STORED_JOB_IDS:]
         job_map = dict(keep)
     try:
-        await Actor.set_value(key, {"jobIds": job_map, "lastScan": scanned_at, "jobCount": count})
+        store = await Actor.open_key_value_store(name=STATE_STORE_NAME)
+        await store.set_value(key, {"jobIds": job_map, "lastScan": scanned_at, "jobCount": count})
     except Exception as exc:  # noqa: BLE001
         Actor.log.warning(f"Could not save state for {key}: {exc}")
 
