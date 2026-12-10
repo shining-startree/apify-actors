@@ -2,6 +2,8 @@
 
 **First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
 
+> **Run limit: $0.20 per run by default — about 10 stores.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $2 for 100 stores); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
+
 Audit any Shopify store for how it shows up in Google **and** in AI answer engines (ChatGPT Search, Claude, Perplexity, Google AI Overviews) — then score the store as a sales lead.
 
 No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store. Give it a URL, get a scored audit: robots.txt across **15 AI crawlers** with answer bots scored and training bots left alone, a **bot-firewall probe** as the real crawler user agents, JSON-LD coverage, **`/products.json` price and stock checked against the product page markup**, `llms.txt`, meta and alt gaps, a contactable email, and a prioritised fix list you can send to a prospect today.
@@ -228,7 +230,21 @@ This Actor uses **pay per event**: you pay only when a store has actually been a
 
 Your payout is 80% of revenue minus platform usage. At $0.02 per store that is roughly **$0.014 net per audited store** (~$14 per 1,000 stores) for paying users. Users on Apify's free plan generate no revenue and no cost for you.
 
-Suggested monetization setup: `store-audited` **$0.02**, minimum max-cost per run $0.20 (so a run can audit at least 10 stores), and no charge for `apify-default-dataset-item`.
+Suggested monetization setup: `store-audited` **$0.02**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.20** — about 10 audited stores. There is no minimum: a single-store run is charged $0.02.
+
+## Run limit: $0.20 per run by default
+
+This Actor is published with **Maximum cost per run = $0.20**, which is about **10 audited stores** at $0.02 each. A first test run therefore stays in cents, and a long URL list cannot produce a surprise bill.
+
+Auditing a bigger list? Raise the limit **before** you start:
+
+1. Open the Actor's run options (the panel beside the input form in Console, or `maxTotalChargeUsd` when you start the run through the API).
+2. Set **Maximum cost per run** to what the batch should cost: **$2 for 100 stores, $20 for 1,000 stores**.
+3. Start the run.
+
+When the limit is reached the Actor stops starting new audits, lets the audit already in flight finish, and writes `stoppedEarly: true` with `audited` and `requested` counts to the `SUMMARY` key-value record. Stores it never reached are not audited and not charged — put them in the next run with a fresh limit. Left at $0.20, a 200-store list audits roughly the first 10 stores and stops there.
+
+There is no minimum charge: one store costs $0.02, and a store that comes back `status: "error"` costs nothing.
 
 ## How agencies use it
 

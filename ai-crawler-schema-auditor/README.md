@@ -2,6 +2,8 @@
 
 **First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
 
+> **Run limit: $0.20 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $2 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
+
 Is this website readable — and citable — by AI answer engines? This Actor checks the things that decide it: whether **15 AI crawlers** are allowed in (9 answer bots scored, 6 training bots reported and never penalised), whether an edge bot firewall refuses the answer engines anyway, whether `/llms.txt` exists and is usable (including soft-404 pages dressed up as a 200), whether the JSON-LD actually describes the page — and, for Shopify sites, whether the markup price and stock match the store's own `/products.json`.
 
 Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
@@ -216,7 +218,21 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 
 **Why $0.02:** 1,000 sites cost the user $20, and a single-site audit is what an agency bills a client for. Platform usage per site is a fraction of a cent (10–25 HTTP requests, 1–5 s at 512 MB), so even at the default discount tiers the margin holds. Your payout is 80% of revenue minus usage, about **$0.014 net per site**; free-plan users cost you nothing and earn you nothing.
 
-Suggested setup in Console: `site-audited` **$0.02**, minimum max-cost per run **$0.20** (so a run can audit at least 10 sites), `apify-default-dataset-item` removed.
+Suggested setup in Console: `site-audited` **$0.02**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.20** — about 10 sites. There is no minimum: a single-site run is charged $0.02.
+
+## Run limit: $0.20 per run by default
+
+This Actor is published with **Maximum cost per run = $0.20**, which is about **10 audited sites** at $0.02 each (one domain record plus its page records still count as one `site-audited` charge). A first test run therefore stays in cents, and a long domain list cannot produce a surprise bill.
+
+Auditing a bigger list? Raise the limit **before** you start:
+
+1. Open the Actor's run options (the panel beside the input form in Console, or `maxTotalChargeUsd` when you start the run through the API).
+2. Set **Maximum cost per run** to what the batch should cost: **$2 for 100 sites, $20 for 1,000 sites**.
+3. Start the run.
+
+When the limit is reached the Actor stops starting new domains, lets the domain already in flight finish, and writes `stoppedEarly: true` with `audited` and `requested` counts to the `SUMMARY` key-value record. Domains it never reached are not audited and not charged — put them in the next run with a fresh limit. Left at $0.20, a 200-domain list audits roughly the first 10 domains and stops there.
+
+There is no minimum charge: one site costs $0.02, and a site that comes back `status: "error"` costs nothing.
 
 ## How people use it
 
