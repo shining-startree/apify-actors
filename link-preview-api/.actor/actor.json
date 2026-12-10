@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "link-preview-api",
     "title": "Link Preview API: Broken Link Cards, Caught First",
-    "description": "A 404 image, a 280px avatar or a missing card tag ships as a dead grey link in chat, email or your CRM - and you find out when nobody clicks. One URL in: title, description, image checked for real size and load, icon, oEmbed, schema. $10 per 1,000 links; unreadable pages are free.",
+    "description": "One URL in, one link preview out: title, description, site name, image measured for real size and load, favicon, OpenGraph, Twitter Card, oEmbed, schema.org and the redirect chain. Catches broken cards before they ship. $0.01 per link, $10 per 1,000; unreadable pages are free.",
     "version": "1.0",
     "buildTag": "latest",
     "meta": {

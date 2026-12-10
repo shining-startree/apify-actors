@@ -1,10 +1,14 @@
 # Job Board Tracker: Who's Hiring at Any Company?
 
-**A company starts hiring in a department weeks before it buys anything in that department — and the first team to notice gets the meeting. $5 of Apify credit scans the first 100 companies, $50 per 1,000 after that, and a company whose board cannot be read is never charged.**
+**I built this because checking whether a company was hiring meant opening its careers page by hand, and every ATS lays that page out differently. Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor all have a public API. So this finds the board from the company domain and reads the API instead of the page.**
 
-Give it a domain. It finds the job board — Greenhouse, Lever, Ashby, Workable, Personio or Teamtailor — reads it over the board's own public API, and returns every open role with location, department, posting date and salary. Schedule it and each run tells you what is **new** and what **closed** since last time, which is the difference between a list of jobs and a reason to call.
+Give it a domain. You get every open role with location, department, posting date and salary, and when you schedule it, each run lists the roles that opened and closed since the last one.
 
-No browser, no proxy, no login, no API key. One company takes a second or two and costs one event.
+**Run a free 100-company check first.** Apify's $5 monthly credit covers 100 scans at $0.05 each. A company whose board cannot be read is not charged.
+
+No browser, no proxy, no login, no API key. One company takes a second or two.
+
+> **$0.50 per run by default - about 10 companies.** Raise **Maximum cost per run** before a bigger batch ($5 for 100 companies, $50 for 1,000); the run stops cleanly at the limit and marks `stoppedEarly`.
 
 ## Why this one instead of a job scraper
 

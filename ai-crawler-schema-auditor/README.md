@@ -1,12 +1,14 @@
 # AI Crawler Check: Is Your Site Invisible to AI?
 
-**If ChatGPT answers a question about your market and never mentions you, the cause is usually not your content — it is a rule that stops the crawler before it reads a word. $5 of Apify credit checks the first 100 sites, $50 per 1,000 after that, and a site that cannot be read is never charged.**
+**I built this because a site missing from AI answers is almost never a content problem. It is one line in robots.txt, a CDN rule nobody remembers, or an llms.txt that answers 200 but is really the site's HTML - and none of them shows up anywhere as an error.**
 
-Give it any URL and get the answer in seconds: which of **15 AI crawlers** are allowed in (9 that answer questions now are scored, 6 training crawlers are reported and never penalised), whether an edge firewall refuses the answer engines anyway, whether `/llms.txt` exists or is a 200 that only looks like it, and whether the markup actually describes the page. 0–100 score, grade, and every fix named with the path and the number it came from.
+Give it any URL. Seconds later you get a 0-100 score and grade, which of the 15 AI crawlers are allowed in (9 that answer questions now are scored, 6 training crawlers are reported and never penalised), whether an edge firewall refuses the answer bots anyway while robots.txt allows them, and every fix named with the path and the number it came from.
 
-> **Run limit: $0.50 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $5 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
+**Run a free 100-site check first.** Apify's $5 monthly credit covers 100 sites at $0.05 each. A site that cannot be read is never charged.
 
-Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
+> **$0.50 per run by default - about 10 sites.** Raise **Maximum cost per run** before a bigger batch ($5 for 100 sites, $50 for 1,000); the run stops cleanly at the limit and marks `stoppedEarly`.
+
+Pure HTTP: no browser, no proxies, seconds per site.
 
 ## What it checks
 
@@ -234,8 +236,6 @@ The event price is $0.05 on the Free plan and steps down automatically on paid p
 **What the price means in practice.** Checking one site by hand — 15 crawlers in robots.txt, the bot firewall, llms.txt and llms-full.txt, every JSON-LD block, sitemap samples — takes 20 to 40 minutes. At $0.05 it is five cents, and 1,000 sites is $50 on Free or $35 on Business.
 
 **You are never charged for a site that could not be read.** A 200-domain list where 30 sites return 403 charges 170 events, not 200, and those 30 still come back with `status: "error"` plus their robots.txt and llms.txt report, because a 403 homepage often hides a very readable robots.txt.
-
-**A site that blocks the answer crawlers is invisible no matter how good the copy is**, and nothing in analytics shows it. This is the check that shows it — per crawler, per path, with the edge firewall tested separately.
 
 **The first 100 sites are covered by Apify's $5 monthly credit** — enough to score a whole competitor set before paying anything.
 

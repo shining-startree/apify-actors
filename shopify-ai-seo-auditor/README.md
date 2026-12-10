@@ -1,12 +1,14 @@
 # Shopify SEO Audit: Can ChatGPT Read Your Store?
 
-**A shopper asks ChatGPT which store to buy from. The answer is built from the pages the AI crawlers can actually read — so every page, price and product detail they cannot read is a sale that goes to someone else. $5 of Apify credit audits the first 100 stores, $50 per 1,000 after that, and a store that cannot be read is never charged.**
+**I built this because the same five checks decide it every time: robots.txt, the bot wall, the product markup, llms.txt, and the price in the store's own feed. Doing them by hand is about 20 minutes a store. Here it is one run, and every finding names the page, the bot or the number behind it.**
 
-Paste one Shopify URL and get the receipt for that leak: what an AI assistant can and cannot read on every product page, the price and stock your own feed states but the page markup does not, the firewall that turns the answer engines away while robots.txt says yes, and the fixes in the order they pay for themselves. It also scores the store as a sales lead (A/B/C) and finds a contactable email, so one run gives an agency a prospect list and the first line of the email.
+Paste one Shopify URL. You get a 0-100 score, what AI assistants can and cannot read on each product page, and a fix list in the order worth doing. It also returns a contactable email, so if you audit stores for a living, one run gives you a prospect and the first line of the email.
 
-> **Run limit: $0.50 per run by default — about 10 stores.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $5 for 100 stores); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
+**Run a free 100-store check first.** Apify's $5 monthly credit covers 100 stores at $0.05 each, so a whole niche can be audited before you pay anything extra. If a store blocks the crawler, the run is $0 - you are charged only when a store actually came back with a report.
 
-Under the plain-English verdict it checks **15 AI crawlers** (answer bots scored, training bots left alone), the **bot firewall** as the real crawler user agents, JSON-LD coverage, **`/products.json` price and stock against the product page markup**, `llms.txt`, meta and alt gaps, and the contact route. No browser, no proxies, no JavaScript rendering: 5 to 20 seconds per store, cents per hundred.
+> **$0.50 per run by default - about 10 stores.** Raise **Maximum cost per run** before a bigger batch ($5 for 100 stores, $50 for 1,000); the run stops cleanly at the limit and marks `stoppedEarly`.
+
+No browser, no proxies, no JavaScript rendering: 5 to 20 seconds per store.
 
 ## What it checks
 
@@ -246,8 +248,6 @@ The event price is $0.05 on the Free plan and steps down automatically on paid p
 **What the price means in practice.** A manual pass over one store — robots.txt, 15 crawlers, JSON-LD on ten product pages, feed-versus-markup, llms.txt, meta, alt text, contact route — is 20 to 40 minutes of careful work. At $0.05 it is five cents, and 1,000 stores is $50 on Free or $35 on Business.
 
 **You are never charged for a store that could not be read.** A 200-URL list where 30 stores sit behind a bot wall charges 170 events, not 200, and the 30 still come back as records with `status: "error"` and their robots.txt report — so the list has no silent holes and the bill has no ghosts.
-
-**Every week a store stays unreadable, the AI answer to a buyer's question comes from a competitor's page.** The audit is how you find out which stores those are, before the next outreach email.
 
 **The first 100 stores are covered by Apify's $5 monthly credit** — a whole niche audited before you pay anything.
 

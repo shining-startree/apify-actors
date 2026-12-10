@@ -1,10 +1,14 @@
 # Link Preview API: Broken Link Cards, Caught First
 
-**A dead link card is invisible until the click does not happen — a 404 `og:image`, a 280px avatar, a card tag nobody wrote: all three ship the same. $5 of Apify credit covers about 500 previews, $10 per 1,000 after that, and a page that cannot be read is never charged.**
+**I wrote this for my own projects. Every time I pasted a link and the card came out as a grey box, I had to open the page and check the og:image by hand - usually it was a 404 image, an avatar-sized one, or a tag nobody had written.**
 
-One URL in, one ready-to-show card out: title, description, site name, a **preview image downloaded and measured** (width, height, bytes, format, dominant colour, and whether it loads at all), favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feeds and the full redirect chain — so a broken card is caught before it reaches a chat window, a CRM record or an email.
+One URL in, one ready-to-show card out: title, description, site name, and the preview image downloaded and measured (width, height, bytes, format, dominant colour, and whether it loads at all), plus favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feeds and the redirect chain.
 
-Built for chat apps, CRMs, CMS imports, price and news aggregators, and AI agents that need to unfurl links at scale — without a browser, a proxy, an API key or a parser to maintain.
+**Run a free 500-link check first.** Apify's $5 monthly credit covers about 500 previews at $0.01 each. A page that cannot be read comes back as a record with an error code and is not charged.
+
+Built for chat apps, CRMs, CMS imports, price and news aggregators, and AI agents that need to unfurl links at scale - without a browser, a proxy, an API key or a parser to maintain.
+
+> **$0.20 per run by default - about 20 links.** Raise **Maximum cost per run** for a bigger batch ($5 for 500 links, $10 for 1,000); the run stops cleanly at the limit.
 
 ## Why this instead of writing your own unfurler
 

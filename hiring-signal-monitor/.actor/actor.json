@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "hiring-signal-monitor",
     "title": "Job Board Tracker: Who's Hiring at Any Company?",
-    "description": "A company hires in a department before it buys in that department - the team that notices first gets the meeting. Give it a domain: it finds the job board, lists every open role with salary and location, and flags new and closed roles. $50 per 1,000 companies; unreadable companies are free.",
+    "description": "Give it a company domain and it finds the job board (Greenhouse, Lever, Ashby, Workable, Personio, Teamtailor) and lists every open role with salary and location. A scheduled run reports the roles that opened and closed since last time. $0.05 per company, $50 per 1,000; unreadable boards are free.",
     "version": "1.1",
     "buildTag": "latest",
     "meta": {
