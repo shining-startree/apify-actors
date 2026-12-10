@@ -1,10 +1,10 @@
-# Hiring Signal Monitor — Company Job Board Tracker
+# Job Board Tracker: Who's Hiring at Any Company?
 
-**First 100 company scans free with Apify's $5 monthly credit · $50 per 1,000 after that · a company that cannot be read is never charged — no board found, no charge**
+**A company starts hiring in a department weeks before it buys anything in that department — and the first team to notice gets the meeting. $5 of Apify credit scans the first 100 companies, $50 per 1,000 after that, and a company whose board cannot be read is never charged.**
 
-Point it at a list of companies. It finds *which* job board each one uses — Greenhouse, Lever, Ashby, Workable, Personio or Teamtailor — reads that board over its public API, and returns every open role with location, department, posting date and salary. Schedule it and each run also tells you what is **new** and what **closed** since last time, which is the part that turns a job list into a sales or recruiting signal.
+Give it a domain. It finds the job board — Greenhouse, Lever, Ashby, Workable, Personio or Teamtailor — reads it over the board's own public API, and returns every open role with location, department, posting date and salary. Schedule it and each run tells you what is **new** and what **closed** since last time, which is the difference between a list of jobs and a reason to call.
 
-No browser, no proxy, no login, no API key. Companies are public job boards, so a scan takes a second or two and costs one event.
+No browser, no proxy, no login, no API key. One company takes a second or two and costs one event.
 
 ## Why this one instead of a job scraper
 
@@ -129,10 +129,10 @@ In the same run Stripe resolved through a domain probe (`foundBy: "probe"`, Gree
 
 ## Who uses it
 
-- **B2B sales and GTM teams** — companies hiring in a department are buying in that department. Track target accounts and get a weekly list of who opened three SDR or engineer roles, and who stopped.
-- **Recruiters and talent sourcing** — a multi-company feed with salary and location, normalised across six ATSs, ready for a sheet or an ATS import.
+- **B2B sales and GTM teams** — companies hiring in a department are buying in that department. Track target accounts and get the week a company opened three SDR roles, or stopped.
+- **Recruiters and talent sourcing** — a multi-company feed with salary and location, normalised across six job systems, ready for a sheet or an ATS import.
 - **Competitor and market research** — headcount direction per department, remote share and pay transparency across a market, one row per role.
-- **Pay-transparency and HR compliance** — measure how often a market publishes salary ranges, and which postings still do not.
+- **Pay-transparency and HR compliance** — how often a market publishes salary ranges, and which postings still do not.
 - **Data teams** — a clean, deduplicated jobs dataset without browser rendering: one API call per company.
 
 ## Pricing
@@ -180,17 +180,17 @@ The event price is $0.05 on the Free plan and steps down automatically on paid p
 - Greenhouse boards are read in full (departments and offices included) even when descriptions are off; job descriptions are only written to the dataset when `includeDescriptions` is on.
 - Public job data only: no candidate, contact or personal data is collected.
 
-## The other three Actors in this set
+## One list, three more answers
 
-Same URL, different question, same billing rule: you pay only for the items that were actually read.
+Same URL, three more answers, same billing rule: you pay only for the items that were actually read.
 
-| Actor | Question it answers | Price |
+| Actor | The question a buyer is really asking | Price |
 | --- | --- | --- |
-| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.05 / store |
-| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.05 / site |
-| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+| [Shopify SEO Audit](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | "Can ChatGPT read this store — and are the prices it quotes the ones they sell?" | $0.05 / store |
+| [AI Crawler Check](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | "Why does ChatGPT quote my competitor and never me?" — any website | $0.05 / site |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | "Will this link arrive as a card, or as a dead grey line?" | $0.01 / URL |
 
-Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
+Run them on the same list: see whether the company is hiring, whether AI can read the site it sells from, and how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all of them.
 
 ## Output schema
 

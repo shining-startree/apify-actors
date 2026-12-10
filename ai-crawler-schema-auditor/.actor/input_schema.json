@@ -1,5 +1,5 @@
 {
-    "title": "AI Crawler, llms.txt & JSON-LD Auditor input",
+    "title": "AI Crawler Check input",
     "description": "Give it any website URLs. It reports whether 15 AI crawlers may read the site (answer bots scored, training bots reported), whether llms.txt exists and is valid, how complete the JSON-LD is, whether a bot firewall refuses answer engines, and an AI-readiness score.",
     "type": "object",
     "schemaVersion": 1,

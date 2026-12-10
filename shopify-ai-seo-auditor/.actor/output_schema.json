@@ -1,6 +1,6 @@
 {
     "actorOutputSchemaVersion": 1,
-    "title": "Output schema of the Shopify AI-Search, SEO & Lead Qualifier",
+    "title": "Output schema of the Shopify SEO Audit",
     "description": "One dataset record per Shopify store, plus a SUMMARY record in the default key-value store.",
     "properties": {
         "results": {

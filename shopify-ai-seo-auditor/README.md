@@ -1,12 +1,12 @@
-# Shopify AI-Search, SEO & Lead Qualifier
+# Shopify SEO Audit: Can ChatGPT Read Your Store?
 
-**First 100 audits free with Apify's $5 monthly credit · $50 per 1,000 after that · a blocked or failed store is never charged — you do not pay for a page you cannot read**
+**A shopper asks ChatGPT which store to buy from. The answer is built from the pages the AI crawlers can actually read — so every page, price and product detail they cannot read is a sale that goes to someone else. $5 of Apify credit audits the first 100 stores, $50 per 1,000 after that, and a store that cannot be read is never charged.**
+
+Paste one Shopify URL and get the receipt for that leak: what an AI assistant can and cannot read on every product page, the price and stock your own feed states but the page markup does not, the firewall that turns the answer engines away while robots.txt says yes, and the fixes in the order they pay for themselves. It also scores the store as a sales lead (A/B/C) and finds a contactable email, so one run gives an agency a prospect list and the first line of the email.
 
 > **Run limit: $0.50 per run by default — about 10 stores.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $5 for 100 stores); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
 
-Audit any Shopify store for how it shows up in Google **and** in AI answer engines (ChatGPT Search, Claude, Perplexity, Google AI Overviews) — then score the store as a sales lead.
-
-No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store. Give it a URL, get a scored audit: robots.txt across **15 AI crawlers** with answer bots scored and training bots left alone, a **bot-firewall probe** as the real crawler user agents, JSON-LD coverage, **`/products.json` price and stock checked against the product page markup**, `llms.txt`, meta and alt gaps, a contactable email, and a prioritised fix list you can send to a prospect today.
+Under the plain-English verdict it checks **15 AI crawlers** (answer bots scored, training bots left alone), the **bot firewall** as the real crawler user agents, JSON-LD coverage, **`/products.json` price and stock against the product page markup**, `llms.txt`, meta and alt gaps, and the contact route. No browser, no proxies, no JavaScript rendering: 5 to 20 seconds per store, cents per hundred.
 
 ## What it checks
 
@@ -25,10 +25,10 @@ No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run co
 
 ## Who it is for
 
-- **SEO / AEO agencies** building a prospect list: audit 1,000 stores, sort by lead tier, and only email the ones with a verified inbox and real headroom.
-- **Freelancers** who need a concrete, data-backed first message instead of "I noticed your site could be better".
-- **Shopify app makers and agencies** doing monthly client reporting: schedule the Actor monthly and compare scores over time.
-- **Store owners** checking whether AI shopping assistants can actually read their catalogue.
+- **Agencies and freelancers selling SEO to Shopify stores** — stop opening with "I noticed your site could be better". Open with "your runner page tells ChatGPT a price you stopped selling".
+- **Store owners** who asked ChatGPT or Perplexity about their own niche and did not see themselves in the answer.
+- **Shopify app makers and agencies doing client reporting** — schedule a monthly run and show the score move instead of describing it.
+- **Anyone building a prospect list** — audit 1,000 stores, sort by lead tier, and email only the ones with a verified inbox and real headroom.
 
 ## Input
 
@@ -280,17 +280,17 @@ There is no minimum charge: one store costs $0.05, and a store that comes back `
 - **Estimates, not guarantees.** `productCountEstimate` comes from the product sitemap; prices come from the sampled products only (`priceBasis` says how many).
 - Only publicly reachable pages are requested, at a polite rate (one request at a time per store, 3 stores in parallel). Honour the target site's terms when you run it against a list.
 
-## The other three Actors in this set
+## One list, three more answers
 
-Same URL, different question, same billing rule: you pay only for the items that were actually read.
+Same URL, three more answers, same billing rule: you pay only for the items that were actually read.
 
-| Actor | Question it answers | Price |
+| Actor | The question a buyer is really asking | Price |
 | --- | --- | --- |
-| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.05 / site |
-| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.05 / company |
-| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+| [AI Crawler Check](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | "Why does ChatGPT quote my competitor and never me?" — any website, not just Shopify | $0.05 / site |
+| [Job Board Tracker](https://apify.com/starlightseolab/hiring-signal-monitor) | "Is this company hiring right now — i.e. is it about to buy?" | $0.05 / company |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | "Will this link arrive as a card, or as a dead grey line?" | $0.01 / URL |
 
-Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
+Run them on the same list and the outputs line up: audit a store, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
 
 ## Local development
 

@@ -5,7 +5,7 @@
 | | Actor 1 | Actor 2 | Actor 3 | Actor 4 |
 |---|---|---|---|---|
 | 폴더 | `shopify-ai-seo-auditor/` | `ai-crawler-schema-auditor/` | `hiring-signal-monitor/` | `link-preview-api/` |
-| 스토어 이름 | Shopify AI-Search, SEO & Lead Qualifier | AI Crawler, llms.txt & JSON-LD Auditor | Hiring Signal Monitor — Company Job Board Tracker | Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL |
+| 스토어 이름 | Shopify SEO Audit: Can ChatGPT Read Your Store? | AI Crawler Check: Is Your Site Invisible to AI? | Job Board Tracker: Who's Hiring at Any Company? | Link Preview API: Broken Link Cards, Caught First |
 | 하는 일 | 쇼피파이 스토어 진단 + 리드 등급 (+ `/products.json` 대비 가격·재고 불일치, 15종 크롤러, 봇 방화벽) | 아무 웹사이트의 AI 크롤러(15종)·llms.txt·JSON-LD 진단 (+ 봇 방화벽, Shopify 피드 대조, 사이트맵 죽은 링크) | 회사 도메인 → ATS 자동 탐지 → 전 직무 + 신규/마감 채용 변화 | URL → 링크 미리보기 1건(제목·설명·이미지 실측·파비콘·OG·트위터카드·oEmbed·schema·리다이렉트) |
 | 과금 이벤트 | `store-audited` **$0.05 / 스토어** | `site-audited` **$0.05 / 사이트** | `company-scanned` **$0.05 / 회사** (실패·미탐지 무과금) | `preview-generated` **$0.01 / URL** (읽기 실패·빈 페이지 무과금) |
 | 검증 대상 | coloradobushcraft.com → **85점(A)** | ai-schema-generator → **85점(A)**, coloradobushcraft → 79점(B) | stripe.com → Greenhouse 738개, notion.so → Ashby 172개 | github.com → 1200×630 이미지 실측, YouTube → oEmbed + VideoObject, brunch.co.kr → OG 이미지 404 발견 |

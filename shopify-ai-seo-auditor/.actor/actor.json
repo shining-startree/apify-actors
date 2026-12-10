@@ -1,8 +1,8 @@
 {
     "actorSpecification": 1,
     "name": "shopify-ai-seo-auditor",
-    "title": "Shopify AI-Search, SEO & Lead Qualifier",
-    "description": "Audit any Shopify store for AI search visibility: 15 AI crawlers in robots.txt, bot-firewall probe, JSON-LD, feed-vs-markup price and stock, llms.txt, 0-100 score and a lead tier. $50 per 1,000 stores, $35 on Business; a store that cannot be read is never charged.",
+    "title": "Shopify SEO Audit: Can ChatGPT Read Your Store?",
+    "description": "A shopper asks ChatGPT which store to buy from. If the answer is never yours, this shows why: the pages, prices and product data AI assistants cannot read, the wall that blocks them, and the fixes in the order they pay. $50 per 1,000 stores, $35 on Business; unreadable stores are free.",
     "version": "1.1",
     "buildTag": "latest",
     "meta": {

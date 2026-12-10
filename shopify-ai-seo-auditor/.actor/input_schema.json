@@ -1,5 +1,5 @@
 {
-    "title": "Shopify AI-Search, SEO & Lead Qualifier input",
+    "title": "Shopify SEO Audit input",
     "description": "Give it Shopify store URLs. It audits AI-search visibility, structured data, product price/stock truth, on-page SEO and contactability, then scores the lead.",
     "type": "object",
     "schemaVersion": 1,

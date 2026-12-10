@@ -1,10 +1,10 @@
-# Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL
+# Link Preview API: Broken Link Cards, Caught First
 
-**First 500 previews free with Apify's $5 monthly credit · $10 per 1,000 after that · a page that cannot be read is never charged — a 404, a 403 or a dead image costs you nothing**
+**A dead link card is invisible until the click does not happen — a 404 `og:image`, a 280px avatar, a card tag nobody wrote: all three ship the same. $5 of Apify credit covers about 500 previews, $10 per 1,000 after that, and a page that cannot be read is never charged.**
 
-One URL in, one ready-to-show link preview out: title, description, site name, a **preview image verified with its real dimensions, weight and dominant colour**, favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feed discovery and the full redirect chain.
+One URL in, one ready-to-show card out: title, description, site name, a **preview image downloaded and measured** (width, height, bytes, format, dominant colour, and whether it loads at all), favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feeds and the full redirect chain — so a broken card is caught before it reaches a chat window, a CRM record or an email.
 
-Built for chat apps, CRMs, CMS imports, price/news aggregators and AI agents that need to unfurl links at scale — without a browser, a proxy, an API key, or a parser to maintain.
+Built for chat apps, CRMs, CMS imports, price and news aggregators, and AI agents that need to unfurl links at scale — without a browser, a proxy, an API key or a parser to maintain.
 
 ## Why this instead of writing your own unfurler
 
@@ -27,6 +27,13 @@ Built for chat apps, CRMs, CMS imports, price/news aggregators and AI agents tha
 | Diagnostics | `cardType`, `warnings[]`, `preview.sources`, `error` |
 
 `cardType` is one of `website`, `article`, `video`, `audio`, `product`, `profile`, `image`, `document` — enough to choose a card layout without a second call.
+
+## Who it is for
+
+- **Teams shipping a chat, inbox or CRM** — a link that arrives as a grey line is a link nobody opens, and nobody files a bug for it.
+- **Anyone with a preview cache** — refresh 10,000 URLs without paying for the half that is dead, and catch the `og:image` that quietly 404s.
+- **AI agents and MCP tools** — give the agent the real title, image and description of the link before it quotes it.
+- **Developers** who would otherwise write and maintain an unfurler: parsing, charset, relative URLs, oEmbed and image verification is a day of work and a bug list forever.
 
 ## Input
 
@@ -215,17 +222,17 @@ The event price is $0.01 on the Free plan and steps down automatically on paid p
 - Icons are reported from the page's `<link rel="icon">` tags; the Actor does not download every candidate (the preview image is the one that is verified).
 - `dominantColor` is an approximation from a downscaled thumbnail, not a brand palette.
 
-## The other three Actors in this set
+## One list, three more answers
 
-Same URL, different question, same billing rule: you pay only for the items that were actually read.
+Same URL, three more answers, same billing rule: you pay only for the items that were actually read.
 
-| Actor | Question it answers | Price |
+| Actor | The question a buyer is really asking | Price |
 | --- | --- | --- |
-| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.05 / store |
-| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.05 / site |
-| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.05 / company |
+| [Shopify SEO Audit](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | "Can ChatGPT read this store — and are the prices it quotes the ones they sell?" | $0.05 / store |
+| [AI Crawler Check](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | "Why does ChatGPT quote my competitor and never me?" — any website | $0.05 / site |
+| [Job Board Tracker](https://apify.com/starlightseolab/hiring-signal-monitor) | "Is this company hiring right now — i.e. is it about to buy?" | $0.05 / company |
 
-Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
+Run them on the same list: audit a site, see whether the company behind it is hiring, then check how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all of them.
 
 ## Development
 

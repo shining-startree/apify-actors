@@ -1,6 +1,6 @@
 {
     "actorOutputSchemaVersion": 1,
-    "title": "Output schema of the AI Crawler, llms.txt & JSON-LD Auditor",
+    "title": "Output schema of the AI Crawler Check",
     "description": "One domain record per site plus one record per audited page in the default dataset, and a SUMMARY record in the default key-value store.",
     "properties": {
         "results": {

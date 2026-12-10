@@ -1,10 +1,10 @@
-# AI Crawler, llms.txt & JSON-LD Auditor
+# AI Crawler Check: Is Your Site Invisible to AI?
 
-**First 100 audits free with Apify's $5 monthly credit · $50 per 1,000 after that · a blocked or failed site is never charged — you do not pay for a page you cannot read**
+**If ChatGPT answers a question about your market and never mentions you, the cause is usually not your content — it is a rule that stops the crawler before it reads a word. $5 of Apify credit checks the first 100 sites, $50 per 1,000 after that, and a site that cannot be read is never charged.**
+
+Give it any URL and get the answer in seconds: which of **15 AI crawlers** are allowed in (9 that answer questions now are scored, 6 training crawlers are reported and never penalised), whether an edge firewall refuses the answer engines anyway, whether `/llms.txt` exists or is a 200 that only looks like it, and whether the markup actually describes the page. 0–100 score, grade, and every fix named with the path and the number it came from.
 
 > **Run limit: $0.50 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $5 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
-
-Is this website readable — and citable — by AI answer engines? This Actor checks the things that decide it: whether **15 AI crawlers** are allowed in (9 answer bots scored, 6 training bots reported and never penalised), whether an edge bot firewall refuses the answer engines anyway, whether `/llms.txt` exists and is usable (including soft-404 pages dressed up as a 200), whether the JSON-LD actually describes the page — and, for Shopify sites, whether the markup price and stock match the store's own `/products.json`.
 
 Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
 
@@ -23,10 +23,10 @@ Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
 
 ## Who it is for
 
-- **SEO / GEO / AEO agencies** proving to clients that their site is or is not AI-ready, with a score they can track monthly.
-- **Site owners** who just discovered ChatGPT and Perplexity are quoting competitors instead of them.
-- **Developers shipping llms.txt or schema templates** who need a byte-level second opinion before a release.
-- **Lead sourcing**: run it over a niche's domains, sort by score, and pitch the ones that are technically invisible to AI.
+- **SEO, GEO and AEO agencies** who have to prove to a client that the site is or is not visible to AI — with a score they can re-run next month.
+- **Site owners** who just found out ChatGPT and Perplexity are quoting competitors instead of them.
+- **Developers shipping `llms.txt` or schema templates** who want a second opinion before a release, not after a client notices.
+- **Lead sourcing** — run it over a niche's domains, sort by score, and pitch the ones that are technically invisible to AI.
 
 ## Input
 
@@ -269,17 +269,17 @@ There is no minimum charge: one site costs $0.05, and a site that comes back `st
 - **The product feed check is Shopify-specific.** Other platforms expose no public feed without keys, so those sites get `productData.verdict: "not-shopify"` and the JSON-LD checks only.
 - Only public pages are requested, one domain at a time, three domains in parallel. Respect each site's terms when running large lists.
 
-## The other three Actors in this set
+## One list, three more answers
 
-Same URL, different question, same billing rule: you pay only for the items that were actually read.
+Same URL, three more answers, same billing rule: you pay only for the items that were actually read.
 
-| Actor | Question it answers | Price |
+| Actor | The question a buyer is really asking | Price |
 | --- | --- | --- |
-| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.05 / store |
-| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.05 / company |
-| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+| [Shopify SEO Audit](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | "Can ChatGPT read my Shopify store — and are the prices it quotes the ones I sell?" | $0.05 / store |
+| [Job Board Tracker](https://apify.com/starlightseolab/hiring-signal-monitor) | "Is this company hiring right now — i.e. is it about to buy?" | $0.05 / company |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | "Will this link arrive as a card, or as a dead grey line?" | $0.01 / URL |
 
-Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
+Run them on the same list: check whether AI can read a site, audit it as a Shopify prospect, see whether the company behind it is hiring, then check how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all of them.
 
 ## Local development
 
