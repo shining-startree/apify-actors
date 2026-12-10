@@ -7,7 +7,7 @@
 | 폴더 | `shopify-ai-seo-auditor/` | `ai-crawler-schema-auditor/` | `hiring-signal-monitor/` | `link-preview-api/` |
 | 스토어 이름 | Shopify AI-Search, SEO & Lead Qualifier | AI Crawler, llms.txt & JSON-LD Auditor | Hiring Signal Monitor — Company Job Board Tracker | Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL |
 | 하는 일 | 쇼피파이 스토어 진단 + 리드 등급 (+ `/products.json` 대비 가격·재고 불일치, 15종 크롤러, 봇 방화벽) | 아무 웹사이트의 AI 크롤러(15종)·llms.txt·JSON-LD 진단 (+ 봇 방화벽, Shopify 피드 대조, 사이트맵 죽은 링크) | 회사 도메인 → ATS 자동 탐지 → 전 직무 + 신규/마감 채용 변화 | URL → 링크 미리보기 1건(제목·설명·이미지 실측·파비콘·OG·트위터카드·oEmbed·schema·리다이렉트) |
-| 과금 이벤트 | `store-audited` **$0.02 / 스토어** | `site-audited` **$0.02 / 사이트** | `company-scanned` **$0.02 / 회사** (실패·미탐지 무과금) | `preview-generated` **$0.01 / URL** (읽기 실패·빈 페이지 무과금) |
+| 과금 이벤트 | `store-audited` **$0.05 / 스토어** | `site-audited` **$0.05 / 사이트** | `company-scanned` **$0.05 / 회사** (실패·미탐지 무과금) | `preview-generated` **$0.01 / URL** (읽기 실패·빈 페이지 무과금) |
 | 검증 대상 | coloradobushcraft.com → **85점(A)** | ai-schema-generator → **85점(A)**, coloradobushcraft → 79점(B) | stripe.com → Greenhouse 738개, notion.so → Ashby 172개 | github.com → 1200×630 이미지 실측, YouTube → oEmbed + VideoObject, brunch.co.kr → OG 이미지 404 발견 |
 | 산출물 | 스토어당 레코드 1개 | 사이트당 도메인 레코드 1개 + 페이지 레코드 N개 | 회사당 회사 레코드 1개 + 직무 레코드 N개 | URL당 미리보기 레코드 1개 |
 | 아이콘 | `icon-shopify-seo.png` | `icon-ai-crawler.png` | `icon-hiring-signal.png` | `icon-link-preview.png` |
@@ -45,10 +45,10 @@ shopify-ai-seo-auditor/
    | 항목 | Actor 1 | Actor 2 |
    |---|---|---|
    | 과금 모델 | Pay per event | Pay per event |
-   | 주 이벤트 | `store-audited` = $0.02 | `site-audited` = $0.02 |
+   | 주 이벤트 | `store-audited` = $0.05 | `site-audited` = $0.05 |
    | `apify-default-dataset-item` | **삭제** | **삭제** |
    | `apify-actor-start` | 기본값 유지 | 기본값 유지 |
-   | 실행당 최소 최대비용 | $0.20 | $0.20 |
+   | 실행당 최소 최대비용 | $0.50 | $0.50 |
 
    이벤트 이름은 코드의 `Actor.charge("store-audited")` / `Actor.charge("site-audited")` 와 **정확히 같아야** 한다. 다르면 결제가 무시된다.
 5. **Publish to Store** 신청 → 심사(보통 1~3일). 심사에서 보는 것: README 품질, 입력 예시, 실제 실행 성공, 요금 투명성 — 세 가지 모두 README에 들어가 있다.

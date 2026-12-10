@@ -1,8 +1,8 @@
 # AI Crawler, llms.txt & JSON-LD Auditor
 
-**First 250 audits free with Apify's $5 monthly credit · $20 per 1,000 after that · a blocked or failed site is never charged — you do not pay for a page you cannot read**
+**First 100 audits free with Apify's $5 monthly credit · $50 per 1,000 after that · a blocked or failed site is never charged — you do not pay for a page you cannot read**
 
-> **Run limit: $0.20 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $2 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
+> **Run limit: $0.50 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $5 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
 
 Is this website readable — and citable — by AI answer engines? This Actor checks the things that decide it: whether **15 AI crawlers** are allowed in (9 answer bots scored, 6 training bots reported and never penalised), whether an edge bot firewall refuses the answer engines anyway, whether `/llms.txt` exists and is usable (including soft-404 pages dressed up as a 200), whether the JSON-LD actually describes the page — and, for Shopify sites, whether the markup price and stock match the store's own `/products.json`.
 
@@ -212,46 +212,46 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 
 | Event | Price | What it covers |
 | --- | --- | --- |
-| `site-audited` (primary) | **$0.02 per site** | robots.txt + llms.txt checks and up to `maxPagesPerDomain` page records, all in the same charge |
+| `site-audited` (primary) | **$0.05 per site** | robots.txt + llms.txt checks and up to `maxPagesPerDomain` page records, all in the same charge |
 | `apify-actor-start` | keep at the platform default | Container start |
 | `apify-default-dataset-item` | **remove** | Already covered by `site-audited` |
 
-**Why $0.02:** 1,000 sites cost the user $20, and a single-site audit is what an agency bills a client for. Platform usage per site is a fraction of a cent (10–25 HTTP requests, 1–5 s at 512 MB), so even at the default discount tiers the margin holds. Your payout is 80% of revenue minus usage, about **$0.014 net per site**; free-plan users cost you nothing and earn you nothing.
+**Why $0.05:** 1,000 sites cost the user $50, and a single-site audit is what an agency bills a client for. Platform usage per site is a fraction of a cent (10–25 HTTP requests, 1–5 s at 512 MB), so even at the default discount tiers the margin holds. Your payout is 80% of revenue minus usage, about **$0.039 net per site**; free-plan users cost you nothing and earn you nothing.
 
-Suggested setup in Console: `site-audited` **$0.02**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.20** — about 10 sites. There is no minimum: a single-site run is charged $0.02.
+Suggested setup in Console: `site-audited` **$0.05**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.50** — about 10 sites. There is no minimum: a single-site run is charged $0.05.
 
 ## Price, plan by plan
 
 | Apify plan | 1,000 items | Per item |
 | --- | --- | --- |
-| Free | $20.00 | $0.02 |
-| Starter | $18.00 | $0.018 |
-| Scale | $16.00 | $0.016 |
-| Business | $14.00 | $0.014 |
+| Free | $50.00 | $0.05 |
+| Starter | $45.00 | $0.045 |
+| Scale | $40.00 | $0.04 |
+| Business | $35.00 | $0.035 |
 
-The event price is $0.02 on the Free plan and steps down automatically on paid plans — the same event, the same records, nothing to configure.
+The event price is $0.05 on the Free plan and steps down automatically on paid plans — the same event, the same records, nothing to configure.
 
-**What the price means in practice.** Checking one site by hand — 15 crawlers in robots.txt, the bot firewall, llms.txt and llms-full.txt, every JSON-LD block, sitemap samples — takes 20 to 40 minutes. At $0.02 it is two cents, and 1,000 sites is $20 on Free or $14 on Business.
+**What the price means in practice.** Checking one site by hand — 15 crawlers in robots.txt, the bot firewall, llms.txt and llms-full.txt, every JSON-LD block, sitemap samples — takes 20 to 40 minutes. At $0.05 it is five cents, and 1,000 sites is $50 on Free or $35 on Business.
 
 **You are never charged for a site that could not be read.** A 200-domain list where 30 sites return 403 charges 170 events, not 200, and those 30 still come back with `status: "error"` plus their robots.txt and llms.txt report, because a 403 homepage often hides a very readable robots.txt.
 
 **A site that blocks the answer crawlers is invisible no matter how good the copy is**, and nothing in analytics shows it. This is the check that shows it — per crawler, per path, with the edge firewall tested separately.
 
-**The first 250 sites are covered by Apify's $5 monthly credit** — enough to score a whole competitor set before paying anything.
+**The first 100 sites are covered by Apify's $5 monthly credit** — enough to score a whole competitor set before paying anything.
 
-## Run limit: $0.20 per run by default
+## Run limit: $0.50 per run by default
 
-This Actor is published with **Maximum cost per run = $0.20**, which is about **10 audited sites** at $0.02 each (one domain record plus its page records still count as one `site-audited` charge). A first test run therefore stays in cents, and a long domain list cannot produce a surprise bill.
+This Actor is published with **Maximum cost per run = $0.50**, which is about **10 audited sites** at $0.05 each (one domain record plus its page records still count as one `site-audited` charge). A first test run therefore stays in cents, and a long domain list cannot produce a surprise bill.
 
 Auditing a bigger list? Raise the limit **before** you start:
 
 1. Open the Actor's run options (the panel beside the input form in Console, or `maxTotalChargeUsd` when you start the run through the API).
-2. Set **Maximum cost per run** to what the batch should cost: **$2 for 100 sites, $20 for 1,000 sites**.
+2. Set **Maximum cost per run** to what the batch should cost: **$5 for 100 sites, $50 for 1,000 sites**.
 3. Start the run.
 
-When the limit is reached the Actor stops starting new domains, lets the domain already in flight finish, and writes `stoppedEarly: true` with `audited` and `requested` counts to the `SUMMARY` key-value record. Domains it never reached are not audited and not charged — put them in the next run with a fresh limit. Left at $0.20, a 200-domain list audits roughly the first 10 domains and stops there.
+When the limit is reached the Actor stops starting new domains, lets the domain already in flight finish, and writes `stoppedEarly: true` with `audited` and `requested` counts to the `SUMMARY` key-value record. Domains it never reached are not audited and not charged — put them in the next run with a fresh limit. Left at $0.50, a 200-domain list audits roughly the first 10 domains and stops there.
 
-There is no minimum charge: one site costs $0.02, and a site that comes back `status: "error"` costs nothing.
+There is no minimum charge: one site costs $0.05, and a site that comes back `status: "error"` costs nothing.
 
 ## How people use it
 
@@ -275,8 +275,8 @@ Same URL, different question, same billing rule: you pay only for the items that
 
 | Actor | Question it answers | Price |
 | --- | --- | --- |
-| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.02 / store |
-| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.02 / company |
+| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.05 / store |
+| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.05 / company |
 | [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
 
 Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.

@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "ai-crawler-schema-auditor",
     "title": "AI Crawler, llms.txt & JSON-LD Auditor",
-    "description": "Check any site's AI-search readiness: 15 AI crawlers in robots.txt, bot-firewall probe, llms.txt validity with soft-404 detection, JSON-LD per page, Shopify feed-vs-markup truth, sitemap samples, 0-100 score with fixes. $20 per 1,000 sites; failed sites are never charged.",
+    "description": "Check any site's AI-search readiness: 15 AI crawlers in robots.txt, bot-firewall probe, llms.txt validity with soft-404 detection, JSON-LD per page, Shopify feed-vs-markup truth, sitemap samples, 0-100 score with fixes. $50 per 1,000 sites; failed sites are never charged.",
     "version": "1.1",
     "buildTag": "latest",
     "meta": {
