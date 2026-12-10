@@ -2,8 +2,8 @@
     "actorSpecification": 1,
     "name": "ai-crawler-schema-auditor",
     "title": "AI Crawler, llms.txt & JSON-LD Auditor",
-    "description": "Check any website's AI-search readiness: allow/block status of 8 AI crawlers in robots.txt, /llms.txt and /llms-full.txt validity, JSON-LD completeness per page, OpenGraph and canonical signals, 0-100 score with prioritised fixes.",
-    "version": "1.0",
+    "description": "Check any website's AI-search readiness: allow/block status of 15 AI crawlers in robots.txt (9 answer bots scored, 6 training bots reported), a bot-firewall probe, /llms.txt and /llms-full.txt validity with soft-404 detection, JSON-LD completeness per page, Shopify feed-vs-markup price/stock truth, sitemap dead-link sample, 0-100 score with prioritised fixes.",
+    "version": "1.1",
     "buildTag": "latest",
     "meta": {
         "templateId": "python-start"

@@ -1,6 +1,6 @@
 {
     "title": "AI Crawler, llms.txt & JSON-LD Auditor input",
-    "description": "Give it any website URLs. It reports whether the major AI crawlers may read the site, whether llms.txt exists and is valid, how complete the JSON-LD is, and an AI-readiness score.",
+    "description": "Give it any website URLs. It reports whether 15 AI crawlers may read the site (answer bots scored, training bots reported), whether llms.txt exists and is valid, how complete the JSON-LD is, whether a bot firewall refuses answer engines, and an AI-readiness score.",
     "type": "object",
     "schemaVersion": 1,
     "properties": {
@@ -20,14 +20,35 @@
         "checkLlmsTxt": {
             "title": "Check llms.txt",
             "type": "boolean",
-            "description": "Fetch /llms.txt and /llms-full.txt and validate their structure (title line, summary, markdown links, size). Adds one or two requests per site.",
+            "description": "Fetch /llms.txt and /llms-full.txt and validate their structure (title line, summary block, markdown links, size) and that they are real text files, not a soft-404 HTML page. Adds one or two requests per site.",
             "editor": "checkbox",
             "default": true
         },
         "checkRobotsTxt": {
             "title": "Check robots.txt",
             "type": "boolean",
-            "description": "Read robots.txt and report allow/block status for GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, CCBot and Applebot-Extended. Adds one request per site.",
+            "description": "Read robots.txt and report allow/block status for 15 AI crawlers: 9 answer bots (OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Bingbot, DuckDuckBot) and 6 training bots (GPTBot, Google-Extended, Applebot-Extended, CCBot, Meta-ExternalAgent, Amazonbot). Blocking a training bot is reported but never scored as an error. Adds one request per site.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "checkBotFirewall": {
+            "title": "Probe the bot firewall",
+            "type": "boolean",
+            "description": "Request the page as OAI-SearchBot, PerplexityBot and ClaudeBot to catch 403/429/503 walls that robots.txt never shows. Adds three requests per site.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "checkProductFeed": {
+            "title": "Compare Shopify feed with markup",
+            "type": "boolean",
+            "description": "If /products.json answers (Shopify), compare the feed price and stock with the product page JSON-LD on up to three products and report any mismatch. Adds up to four requests per site, and only one when the site is not Shopify.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "checkSitemap": {
+            "title": "Check sitemap.xml",
+            "type": "boolean",
+            "description": "Read sitemap.xml (or the sitemap declared in robots.txt), count the URLs and request a sample of three to find dead entries. Adds one to six requests per site.",
             "editor": "checkbox",
             "default": true
         },

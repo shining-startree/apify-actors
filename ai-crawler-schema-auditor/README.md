@@ -2,7 +2,7 @@
 
 **First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
 
-Is this website readable — and citable — by AI answer engines? This Actor checks the four things that decide it: whether the major AI crawlers are allowed in, whether `/llms.txt` exists and is usable, whether the JSON-LD actually describes the page, and whether the page carries the machine-readable signals (canonical, OpenGraph, title, H1) assistants rely on.
+Is this website readable — and citable — by AI answer engines? This Actor checks the things that decide it: whether **15 AI crawlers** are allowed in (9 answer bots scored, 6 training bots reported and never penalised), whether an edge bot firewall refuses the answer engines anyway, whether `/llms.txt` exists and is usable (including soft-404 pages dressed up as a 200), whether the JSON-LD actually describes the page — and, for Shopify sites, whether the markup price and stock match the store's own `/products.json`.
 
 Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
 
@@ -10,8 +10,11 @@ Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
 
 | Check | Detail |
 | --- | --- |
-| **AI crawler access** | `robots.txt` allow/block status for **GPTBot**, **OAI-SearchBot**, **ChatGPT-User**, **ClaudeBot**, **PerplexityBot**, **Google-Extended**, **CCBot**, **Applebot-Extended** — with the matching rule, longest-match semantics, `Allow` beating `Disallow`, and `*` wildcards. Also reports whether the file names each bot explicitly or only covers it by wildcard. |
-| **llms.txt** | `/llms.txt` and `/llms-full.txt`: presence, HTTP status, size, title line, summary block, markdown link count, `##` sections, soft-404 detection (a 200 that serves HTML), and a validity verdict. |
+| **AI crawler access** | `robots.txt` allow/block status for **15 crawlers**, split by role. **Answer bots (scored, 9):** `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Bingbot`, `DuckDuckBot`. **Training bots (reported, never scored, 6):** `GPTBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Meta-ExternalAgent`, `Amazonbot`. Longest-match semantics, `Allow` beating `Disallow`, `*` wildcards, and three sampled content paths (`/`, `/blog/`, `/products/`) so a partial block is reported as partial. |
+| **Bot firewall** | Requests the page with the `OAI-SearchBot`, `PerplexityBot` and `ClaudeBot` user agents. A 403/429/503 here is invisible in robots.txt and is reported as a `critical` finding — robots.txt may allow a crawler that the edge still refuses. |
+| **llms.txt** | `/llms.txt` and `/llms-full.txt`: presence, HTTP status, size, title line, summary block, markdown links, `##` sections, HTML contamination, and **soft-404 detection** (a 200 that serves the site's HTML instead of a text file). |
+| **Product data truth (Shopify)** | When `/products.json` answers, the feed price and stock are compared with the product page JSON-LD on up to three products. A single-variant product is compared exactly; a product group is flagged only when the markup price matches no variant. Every mismatch is a `critical` fix. |
+| **Sitemap** | Reads `sitemap.xml` (or the sitemap declared in robots.txt), counts the URLs across up to two child sitemaps, and requests a sample of three to catch dead entries. |
 | **JSON-LD per page** | Every `ld+json` block: parse errors, `@graph` recursion, types and counts, plus required-field checks for Product, Offer, Article, BlogPosting, Organization, LocalBusiness, WebSite, WebPage, BreadcrumbList, FAQPage, Question, HowTo, Recipe, VideoObject, Event, SoftwareApplication, Course and Review. Product offers are checked for `price`/`priceCurrency` and flagged when `aggregateRating` is absent. |
 | **Page signals** | Title length, meta description, H1 count, canonical (and whether it matches the page), `noindex`, OpenGraph image/title/description, Twitter card, word count, thin content. |
 | **Verdict** | 0–100 AI-readiness score with a four-part breakdown, grade A–F, and a prioritised fix list where every fix says what to change and why it matters for AI answers. |
@@ -28,8 +31,11 @@ Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `urls` | array of strings | — (required) | Any page URLs, one per line. `example.com` is accepted without `https://`. |
-| `checkLlmsTxt` | boolean | `true` | Fetch and validate `/llms.txt` and `/llms-full.txt` |
-| `checkRobotsTxt` | boolean | `true` | Parse `robots.txt` for the 8 AI crawlers |
+| `checkLlmsTxt` | boolean | `true` | Fetch and validate `/llms.txt` and `/llms-full.txt`, including soft-404 detection |
+| `checkRobotsTxt` | boolean | `true` | Parse `robots.txt` for the 15 AI crawlers (9 answer bots scored, 6 training bots reported) |
+| `checkBotFirewall` | boolean | `true` | Request the page as `OAI-SearchBot`, `PerplexityBot`, `ClaudeBot` (3 requests) |
+| `checkProductFeed` | boolean | `true` | For Shopify, compare `/products.json` price and stock with the product page JSON-LD (up to 3 products) |
+| `checkSitemap` | boolean | `true` | Read `sitemap.xml`, count URLs and verify a sample of three loads |
 | `maxPagesPerDomain` | integer 1–5 | `1` | Pages to audit per site. Above 1, the Actor follows internal links, preferring about/product/pricing/blog/FAQ/docs pages. |
 
 ```json
@@ -37,6 +43,9 @@ Pure HTTP: no browser, no proxies, seconds per site, cents per thousand.
   "urls": ["https://shining-startree.github.io/ai-schema-generator/"],
   "checkLlmsTxt": true,
   "checkRobotsTxt": true,
+  "checkBotFirewall": true,
+  "checkProductFeed": true,
+  "checkSitemap": true,
   "maxPagesPerDomain": 2
 }
 ```
@@ -65,26 +74,60 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
     "found": true,
     "robotsUrl": "https://shining-startree.github.io/ai-schema-generator/robots.txt",
     "sitemapDeclared": ["https://shining-startree.github.io/ai-schema-generator/sitemap.xml"],
+    "botsChecked": 15,
+    "answerBotsChecked": 9,
+    "trainingBotsChecked": 6,
+    "sampledPaths": ["/", "/blog/", "/products/"],
     "bots": {
-      "GPTBot":        { "status": "allowed", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
-      "OAI-SearchBot": { "status": "allowed", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
-      "ChatGPT-User":  { "status": "allowed", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
-      "ClaudeBot":     { "status": "allowed", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
-      "PerplexityBot": { "status": "allowed", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
-      "Google-Extended": { "status": "allowed", "namedInRobotsTxt": true, "matchedRootRule": "/" },
-      "CCBot":           { "status": "allowed-by-wildcard", "namedInRobotsTxt": false, "matchedRootRule": "/" },
-      "Applebot-Extended": { "status": "allowed-by-wildcard", "namedInRobotsTxt": false, "matchedRootRule": "/" }
+      "OAI-SearchBot":   { "status": "allowed", "role": "answer",   "vendor": "OpenAI",     "namedInRobotsTxt": true,  "matchedRootRule": "/" },
+      "ClaudeBot":       { "status": "allowed", "role": "answer",   "vendor": "Anthropic",  "namedInRobotsTxt": true,  "matchedRootRule": "/" },
+      "PerplexityBot":   { "status": "allowed", "role": "answer",   "vendor": "Perplexity", "namedInRobotsTxt": true,  "matchedRootRule": "/" },
+      "Bingbot":         { "status": "allowed-by-wildcard", "role": "answer",   "namedInRobotsTxt": false, "matchedRootRule": "/" },
+      "GPTBot":          { "status": "allowed", "role": "training", "vendor": "OpenAI",     "namedInRobotsTxt": true,  "matchedRootRule": "/" },
+      "CCBot":           { "status": "allowed-by-wildcard", "role": "training", "namedInRobotsTxt": false, "matchedRootRule": "/" }
     },
     "blockedCount": 0,
     "blocked": [],
-    "partiallyBlocked": []
+    "partiallyBlocked": [],
+    "blockedTraining": [],
+    "trainingNote": "Training-crawler blocks are a publisher choice and are never scored as an error."
+  },
+  "botFirewall": {
+    "probes": [
+      { "bot": "OAI-SearchBot", "status": 200, "verdict": "served" },
+      { "bot": "PerplexityBot", "status": 200, "verdict": "served" },
+      { "bot": "ClaudeBot",     "status": 200, "verdict": "served" }
+    ],
+    "blocked": [],
+    "served": ["OAI-SearchBot", "PerplexityBot", "ClaudeBot"],
+    "verdict": "all-served"
   },
   "llmsTxt": {
     "enabled": true,
+    "verdict": "valid",
     "files": {
-      "llms.txt":      { "exists": true, "status": 200, "sizeBytes": 3573, "title": "# Starlight SEO Lab — AI Search & JSON-LD Tools", "linkCount": 7,  "sectionCount": 5, "hasSummaryBlock": true,  "verdict": "valid" },
-      "llms-full.txt": { "exists": true, "status": 200, "sizeBytes": 9020, "title": "# Starlight SEO Lab — full text",               "linkCount": 11, "sectionCount": 8, "hasSummaryBlock": false, "verdict": "valid" }
+      "llms.txt":      { "exists": true, "status": 200, "soft404": false, "sizeBytes": 3573, "title": "# Starlight SEO Lab — AI Search & JSON-LD Tools", "linkCount": 7,  "sectionCount": 5, "hasSummaryBlock": true,  "verdict": "valid" },
+      "llms-full.txt": { "exists": true, "status": 200, "soft404": false, "sizeBytes": 9020, "title": "# Starlight SEO Lab — full text",               "linkCount": 11, "sectionCount": 8, "hasSummaryBlock": false, "verdict": "valid" }
     }
+  },
+  "sitemap": {
+    "found": true,
+    "url": "https://shining-startree.github.io/ai-schema-generator/sitemap.xml",
+    "urls": 13,
+    "sitemapFiles": 0,
+    "lastmodCount": 0,
+    "sampleChecked": 3,
+    "deadSamples": []
+  },
+  "productData": {
+    "applicable": false,
+    "feedAvailable": false,
+    "comparedProducts": 0,
+    "priceMismatches": 0,
+    "stockMismatches": 0,
+    "mismatches": [],
+    "verdict": "not-shopify",
+    "note": "No public product feed answered at /products.json, so this is not a Shopify catalogue or the feed is closed. Nothing to compare; the JSON-LD checks above still apply."
   },
   "pageSummary": {
     "pagesAudited": 2,
@@ -103,7 +146,7 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
   "grade": "A",
   "scoreBreakdown": {
     "aiCrawlerAccess": { "ratio": 1.0, "weight": 25, "points": 25.0, "maxPoints": 25.0,
-                         "note": "Share of the 8 AI crawlers with full access." },
+                         "note": "Share of the 9 answer crawlers with full access (partial = half), scaled down by any bot-firewall refusal; the 6 training crawlers are reported but never scored." },
     "llmsTxt":         { "ratio": 1.0, "weight": 15, "points": 15.0, "maxPoints": 15.0, "verdict": "valid",
                          "note": "llms.txt present 60%, structurally valid 25%, llms-full.txt 15%." },
     "structuredData":  { "ratio": 1.0, "weight": 35, "points": 35.0, "maxPoints": 35.0,
@@ -150,7 +193,12 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 
 ### Field notes
 
-- `bots[*].status`: `allowed` (named and permitted), `allowed-by-wildcard` (only a `User-agent: *` group applies), `partially-blocked` (root is open but a sampled content path is closed), `blocked` (root closed), `not-specified` (no applicable rule — crawlable by default).
+- `bots[*].status`: `allowed` (named and permitted), `allowed-by-wildcard` (only a `User-agent: *` group applies), `partially-blocked` (root is open but a sampled content path is closed — `blockedPaths` names it), `blocked` (root closed), `not-specified` (no applicable rule — crawlable by default).
+- **Answer bots are scored, training bots are not.** `blocked` and `partiallyBlocked` list answer bots only; `blockedTraining` lists training bots, which appear as an `info` fix, never as an error or a score loss.
+- `botFirewall.blocked` catches an edge wall that robots.txt cannot show. A blocked probe scales the AI-access component down, and the fix is `critical`.
+- `llmsTxt.files[*].soft404` is `true` when the file answered 200 with the site's HTML — a missing file that looks present to a naive check. The domain `llmsTxt.verdict` becomes `soft-404` in that case.
+- `productData` is the Shopify truth check: `verdict` is `match`, `mismatch`, `no-markup-price`, `not-checked` or `not-shopify`. A single-variant product is compared exactly; a product group is flagged only when the markup price matches no variant. Mismatches are `critical` fixes and cost up to 30% of the structured-data component.
+- `sitemap.deadSamples` lists URLs in the sitemap that returned 4xx/5xx or did not answer — dead entries waste crawl budget.
 - `canonicalMatchesPage` compares the canonical against the URL that was actually crawled, after redirects.
 - `expectedSchemaType` is inferred from the URL and page role (homepage → Organization, `/blog/…` → Article, `/product/…` → Product, `/faq` → FAQPage, `/pricing` → SoftwareApplication). When a page carries a different but valid entity type, the homepage is still credited and the gap is reported as a low-severity finding.
 - A site that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `aiReadinessScore: null` and the reason — and `robots.txt`, AI crawler access and `llms.txt` are still reported, because a 403 page often hides a very readable robots.txt. Those records are not charged.
@@ -166,7 +214,7 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 | `apify-actor-start` | keep at the platform default | Container start |
 | `apify-default-dataset-item` | **remove** | Already covered by `site-audited` |
 
-**Why $0.02:** 1,000 sites cost the user $20, and a single-site audit is what an agency bills a client for. Platform usage per site is a fraction of a cent (6–10 HTTP requests, 1–3 s at 512 MB), so even at the default discount tiers the margin holds. Your payout is 80% of revenue minus usage, about **$0.014 net per site**; free-plan users cost you nothing and earn you nothing.
+**Why $0.02:** 1,000 sites cost the user $20, and a single-site audit is what an agency bills a client for. Platform usage per site is a fraction of a cent (10–25 HTTP requests, 1–5 s at 512 MB), so even at the default discount tiers the margin holds. Your payout is 80% of revenue minus usage, about **$0.014 net per site**; free-plan users cost you nothing and earn you nothing.
 
 Suggested setup in Console: `site-audited` **$0.02**, minimum max-cost per run **$0.20** (so a run can audit at least 10 sites), `apify-default-dataset-item` removed.
 
@@ -181,8 +229,9 @@ Suggested setup in Console: `site-audited` **$0.02**, minimum max-cost per run *
 
 - **No JavaScript rendering.** JSON-LD injected client-side is reported as missing, exactly as most AI crawlers see it.
 - **No CAPTCHA solving and no login.** Sites behind aggressive bot walls return `status: "error"` with the HTTP status.
-- **robots.txt is evaluated on `/` and a sampled content path (`/blog/`).** Nothing is claimed about every path on a large site.
-- **llms.txt validity is structural, not content quality.** It checks title, summary, links, section count and size — a human still judges whether the summary is any good.
+- **robots.txt is evaluated on `/`, `/blog/` and `/products/`.** Nothing is claimed about every path on a large site.
+- **llms.txt validity is structural, not content quality.** It checks title, summary, links, section count, size and soft-404 — a human still judges whether the summary is any good.
+- **The product feed check is Shopify-specific.** Other platforms expose no public feed without keys, so those sites get `productData.verdict: "not-shopify"` and the JSON-LD checks only.
 - Only public pages are requested, one domain at a time, three domains in parallel. Respect each site's terms when running large lists.
 
 ## Local development

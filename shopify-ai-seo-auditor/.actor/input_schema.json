@@ -1,6 +1,6 @@
 {
     "title": "Shopify AI-Search, SEO & Lead Qualifier input",
-    "description": "Give it Shopify store URLs. It audits AI-search visibility, structured data, on-page SEO and contactability, then scores the lead.",
+    "description": "Give it Shopify store URLs. It audits AI-search visibility, structured data, product price/stock truth, on-page SEO and contactability, then scores the lead.",
     "type": "object",
     "schemaVersion": 1,
     "properties": {
@@ -20,7 +20,7 @@
         "checkProductsCount": {
             "title": "Product pages to sample",
             "type": "integer",
-            "description": "How many product pages to fetch per store for JSON-LD, title and alt-text checks. 0 = skip product pages (fastest, homepage only). Higher = more accurate, slower, and one HTTP request per product. Maximum 50.",
+            "description": "How many product pages to fetch per store for JSON-LD, title, alt-text and feed-vs-markup price/stock checks. 0 = skip product pages (fastest, homepage only). Higher = more accurate, slower, and one HTTP request per product. Maximum 50.",
             "editor": "number",
             "default": 10,
             "minimum": 0,
@@ -30,6 +30,20 @@
             "title": "Find contact email and socials",
             "type": "boolean",
             "description": "Scan the homepage (and the contact page when needed) for a business email and social profiles, then verify the email domain can receive mail via an MX check over DNS-over-HTTPS. Turn off to save one to three requests per store.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "checkDiscoveryFiles": {
+            "title": "Check llms.txt / llms-full.txt",
+            "type": "boolean",
+            "description": "Fetch /llms.txt and /llms-full.txt and verify their structure (title line, summary block, markdown links, size) and that they are real text files, not a soft-404 HTML page. Adds two requests per store.",
+            "editor": "checkbox",
+            "default": true
+        },
+        "probeBotFirewall": {
+            "title": "Probe the bot firewall",
+            "type": "boolean",
+            "description": "Request the homepage as OAI-SearchBot, PerplexityBot and ClaudeBot. Catches 403/429/503 walls that robots.txt never shows. Adds three requests per store.",
             "editor": "checkbox",
             "default": true
         }

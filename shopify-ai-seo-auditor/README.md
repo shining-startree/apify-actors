@@ -4,7 +4,7 @@
 
 Audit any Shopify store for how it shows up in Google **and** in AI answer engines (ChatGPT Search, Claude, Perplexity, Google AI Overviews) — then score the store as a sales lead.
 
-No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store. Give it a URL, get a scored audit: robots.txt and AI-crawler access, JSON-LD coverage, meta and alt gaps, a contactable email, and a prioritised fix list you can send to a prospect today.
+No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run costs cents and finishes in seconds per store. Give it a URL, get a scored audit: robots.txt across **15 AI crawlers** with answer bots scored and training bots left alone, a **bot-firewall probe** as the real crawler user agents, JSON-LD coverage, **`/products.json` price and stock checked against the product page markup**, `llms.txt`, meta and alt gaps, a contactable email, and a prioritised fix list you can send to a prospect today.
 
 ## What it checks
 
@@ -12,11 +12,14 @@ No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run co
 | --- | --- |
 | **Shopify detection** | `x-shopid` header, `cdn.shopify.com` assets, `Shopify.theme` globals, `/meta.json`, open `/products.json` |
 | **Catalogue** | Product count (from `products.json` and the Shopify product sitemap), sampled titles/handles/prices, price min–max–median, in-stock count |
+| **Product data truth** | Reads `/products.json` and each product page, then compares the **feed price and stock with the JSON-LD**. A mismatch is reported only when the markup price matches no variant, so normal variant pricing is never flagged; stock is compared for single-variant products, where the feed has one answer |
 | **Structured data** | JSON-LD blocks on the homepage and sampled product pages: `Product`, `Offer` (price, currency, availability), `AggregateRating`, `BreadcrumbList`, `Organization`; per-field gaps and parse errors |
+| **AI crawler access** | `robots.txt` rules for **15 crawlers**, split by role: 9 **answer bots** (`OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`, `Perplexity-User`, `Bingbot`, `DuckDuckBot`) and 6 **training bots** (`GPTBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Meta-ExternalAgent`, `Amazonbot`). Sampled paths (`/`, the audited path, `/products/`, `/blog/`) decide full vs partial blocks; **blocking a training bot is reported and never scored as an error** |
+| **Bot firewall** | Fetches the store as `OAI-SearchBot`, `PerplexityBot` and `ClaudeBot` and reports a 403/429/503 wall that robots.txt never shows |
+| **Discovery files** | `/llms.txt` and `/llms-full.txt`: present, **soft-404** (a 200 that serves the theme's HTML), title line, summary block, markdown links, sections, size and markup contamination |
 | **On-page SEO** | Title length, meta description length, H1 count, image `alt` coverage rate, canonical, `noindex` |
-| **AI crawler access** | `robots.txt` rules for **GPTBot**, **ClaudeBot**, **PerplexityBot**, **OAI-SearchBot**, plus sitemap declarations |
 | **Contactability** | Business email from the homepage or contact page, MX verification over DNS-over-HTTPS, social profiles (Instagram, Facebook, TikTok, Pinterest, YouTube, X, LinkedIn, Threads) |
-| **Scoring** | 0–100 SEO score with a six-part breakdown, a prioritised fix list, and a lead-quality tier (A/B/C) |
+| **Scoring** | 0–100 SEO score with a six-part breakdown (feed mismatches cost up to 30% of the structured-data component), a prioritised fix list, and a lead-quality tier (A/B/C) |
 
 ## Who it is for
 
@@ -32,12 +35,16 @@ No browser, no proxies, no JavaScript rendering: pure HTTP requests, so a run co
 | `storeUrls` | array of strings | — (required) | Store homepages, one per line, e.g. `https://www.example-store.com` |
 | `checkProductsCount` | integer 0–50 | `10` | Product pages to fetch per store. `0` = homepage only (fastest). |
 | `extractContact` | boolean | `true` | Find email/socials and verify the mail domain via MX over DNS-over-HTTPS |
+| `checkDiscoveryFiles` | boolean | `true` | Fetch `/llms.txt` and `/llms-full.txt`, check structure and soft-404 (2 requests) |
+| `probeBotFirewall` | boolean | `true` | Request the homepage as `OAI-SearchBot`, `PerplexityBot`, `ClaudeBot` (3 requests) |
 
 ```json
 {
   "storeUrls": ["https://www.coloradobushcraft.com/"],
   "checkProductsCount": 10,
-  "extractContact": true
+  "extractContact": true,
+  "checkDiscoveryFiles": true,
+  "probeBotFirewall": true
 }
 ```
 
@@ -86,22 +93,66 @@ One record per store. Example (real run against `https://www.coloradobushcraft.c
     "withProductSchema": 3,
     "withOffer": 3,
     "withPrice": 3,
+    "withAvailability": 3,
     "withAggregateRating": 0,
     "withBreadcrumb": 0,
     "withParseErrors": 0,
     "avgTitleLength": 91,
     "missingFields": {}
   },
+  "productDataTruth": {
+    "applicable": true,
+    "feedEndpoint": "https://www.coloradobushcraft.com/products.json",
+    "feedAvailable": true,
+    "comparedProducts": 3,
+    "priceMismatches": 0,
+    "stockMismatches": 0,
+    "mismatches": [],
+    "verdict": "match",
+    "note": "3 compared product(s): the JSON-LD price and stock agree with /products.json."
+  },
   "aiCrawlerAccess": {
     "robotsTxtFound": true,
+    "botsChecked": 15,
+    "answerBotsChecked": 9,
+    "trainingBotsChecked": 6,
+    "sampledPaths": ["/", "/", "/products/", "/blog/"],
     "bots": {
-      "GPTBot":          { "status": "allowed-by-wildcard", "blocked": false, "namedInRobotsTxt": false },
-      "ClaudeBot":       { "status": "allowed-by-wildcard", "blocked": false, "namedInRobotsTxt": false },
-      "PerplexityBot":   { "status": "allowed-by-wildcard", "blocked": false, "namedInRobotsTxt": false },
-      "OAI-SearchBot":   { "status": "allowed-by-wildcard", "blocked": false, "namedInRobotsTxt": false }
+      "OAI-SearchBot":    { "status": "allowed-by-wildcard", "role": "answer",   "vendor": "OpenAI",     "blocked": false, "namedInRobotsTxt": false },
+      "ClaudeBot":        { "status": "allowed-by-wildcard", "role": "answer",   "vendor": "Anthropic",  "blocked": false, "namedInRobotsTxt": false },
+      "PerplexityBot":    { "status": "allowed-by-wildcard", "role": "answer",   "vendor": "Perplexity", "blocked": false, "namedInRobotsTxt": false },
+      "GPTBot":           { "status": "allowed-by-wildcard", "role": "training", "vendor": "OpenAI",     "blocked": false, "namedInRobotsTxt": false },
+      "Google-Extended":  { "status": "allowed-by-wildcard", "role": "training", "vendor": "Google",     "blocked": false, "namedInRobotsTxt": false }
     },
     "blockedCount": 0,
-    "blocked": []
+    "blocked": [],
+    "partiallyBlocked": [],
+    "blockedTraining": [],
+    "trainingNote": "Training-crawler blocks are a publisher choice and are never scored as an error."
+  },
+  "botFirewall": {
+    "probes": [
+      { "bot": "OAI-SearchBot", "status": 200, "verdict": "served" },
+      { "bot": "PerplexityBot", "status": 200, "verdict": "served" },
+      { "bot": "ClaudeBot",     "status": 200, "verdict": "served" }
+    ],
+    "blocked": [],
+    "served": ["OAI-SearchBot", "PerplexityBot", "ClaudeBot"],
+    "verdict": "all-served"
+  },
+  "discoveryFiles": {
+    "enabled": true,
+    "verdict": "present with issues",
+    "files": {
+      "llms.txt": {
+        "exists": true, "status": 200, "soft404": false, "sizeBytes": 5876,
+        "title": "# Agent Instructions — Colorado Bushcraft",
+        "lines": 48, "linkCount": 8, "sectionCount": 6, "hasSummaryBlock": false,
+        "verdict": "present with issues",
+        "issues": ["no short summary block under the title"]
+      },
+      "llms-full.txt": { "exists": true, "status": 200, "soft404": false, "verdict": "valid" }
+    }
   },
   "contact": {
     "emails": ["sales@coloradobushcraft.com"],
@@ -134,7 +185,13 @@ One record per store. Example (real run against `https://www.coloradobushcraft.c
       "fix": "Add BreadcrumbList JSON-LD to collection and product templates." },
     { "priority": 3, "severity": "medium", "area": "meta", "issue": "Homepage: Meta description is 277 chars (truncated at ~160)",
       "why": "The homepage sets the pattern for how the whole store is described to search and AI.",
-      "fix": "Rewrite the title/meta description with the primary keyword and a clear reason to click." }
+      "fix": "Rewrite the title/meta description with the primary keyword and a clear reason to click." },
+    { "priority": 4, "severity": "medium", "area": "images", "issue": "Homepage: 33/68 images (48.5%) missing alt text",
+      "why": "The homepage sets the pattern for how the whole store is described to search and AI.",
+      "fix": "Add descriptive alt text to every product and section image." },
+    { "priority": 5, "severity": "low", "area": "discovery", "issue": "llms.txt is present but malformed",
+      "why": "no short summary block under the title",
+      "fix": "Start with '# <Store name>', add a short summary block, then one markdown link per key page grouped under ## sections." }
   ],
   "leadQuality": {
     "tier": "B",
@@ -147,7 +204,11 @@ One record per store. Example (real run against `https://www.coloradobushcraft.c
 ### Field notes
 
 - `productPages.sampled` counts pages that actually returned HTML; a page that failed is listed with its `error` and excluded from ratios.
-- `aiCrawlerAccess.bots[*].status` is one of `allowed`, `allowed-by-wildcard`, `not-specified` (no rule at all — crawlable by default) or `blocked`.
+- `aiCrawlerAccess.bots[*].status` is one of `allowed` (named and permitted), `allowed-by-wildcard` (only a `User-agent: *` group applies), `partially-blocked` (open at `/` but a sampled content path is closed), `blocked` (root closed) or `not-specified` (no rule at all — crawlable by default). `blockedPaths` names the sampled paths that are refused.
+- **Answer bots are scored, training bots are not.** `blocked` and `partiallyBlocked` list answer bots only (they cost citations). `blockedTraining` lists training bots: blocking them is a legitimate publisher choice and appears only as an `info` fix, never as an error or a score loss.
+- `botFirewall.blocked` proves an edge wall robots.txt does not show: robots.txt may allow `ClaudeBot` while the page answers it with 403. A blocked probe scales the AI-access points down, and the fix is `critical`.
+- `productDataTruth` compares the store's own feed with the markup. `verdict` is `match`, `mismatch`, `no-markup-price` (pages carried no `offers.price`), `feed-unavailable` (`/products.json` closed), `not-checked` or `not-applicable` (not Shopify). A single-variant product is compared exactly; a product group is flagged only when the markup price matches **no** variant, so normal variant pricing is never a "mismatch". Stock is compared only for single-variant products. Every mismatch is a `critical` fix and costs up to 30% of the structured-data points.
+- `discoveryFiles.files[*].soft404` is `true` when `/llms.txt` answered 200 with the theme's HTML — a missing file that looks present to a naive check.
 - `contact.mx.byEmail` holds the MX result per address, so you can tell a real inbox from a decorative one.
 - `leadQuality.tier` = **A** (real catalogue ≥ 10 products, reachable owner, score below 80 — i.e. something worth fixing), **B** (reachable store, smaller or already strong), **C** (no outreach route or not a Shopify store).
 - A store that cannot be fetched (403 bot wall, DNS failure) still produces a record with `status: "error"`, `seoScore: null` and the reason, so a 1,000-store list never has silent holes — and it is not charged. `robots.txt` and AI crawler access are still reported in that case, because a 403 homepage often hides a very readable robots.txt.
@@ -163,7 +224,7 @@ This Actor uses **pay per event**: you pay only when a store has actually been a
 | `apify-actor-start` | keep at the platform default | Container start |
 | `apify-default-dataset-item` | **remove** | The per-record charge is already covered by `store-audited` |
 
-**Why $0.02:** a 1,000-store run costs the user $20 and gives an agency a fully scored, contactable prospect list — the same list sells for hundreds at lead vendors. For comparison, 1,000 store audits at list price use well under **$1 of platform usage** at 512 MB (roughly 10–15 HTTP requests and 5–20 s per store), so the margin is comfortable at $0.02.
+**Why $0.02:** a 1,000-store run costs the user $20 and gives an agency a fully scored, contactable prospect list — the same list sells for hundreds at lead vendors. For comparison, 1,000 store audits at list price use well under **$1 of platform usage** at 512 MB (roughly 15–25 HTTP requests and 5–20 s per store), so the margin is comfortable at $0.02.
 
 Your payout is 80% of revenue minus platform usage. At $0.02 per store that is roughly **$0.014 net per audited store** (~$14 per 1,000 stores) for paying users. Users on Apify's free plan generate no revenue and no cost for you.
 

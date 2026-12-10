@@ -2,8 +2,11 @@
 """AI Crawler, llms.txt & JSON-LD Auditor — Apify Actor.
 
 Checks whether any website can be read and cited by AI answer engines:
-robots.txt rules for 8 AI crawlers, /llms.txt and /llms-full.txt, per-page
-JSON-LD completeness, OpenGraph/canonical signals, and a 0-100 readiness score.
+robots.txt rules for 15 AI crawlers (9 answer bots scored, 6 training bots reported),
+a bot-firewall probe as OAI-SearchBot / PerplexityBot / ClaudeBot, /llms.txt and
+/llms-full.txt structure with soft-404 detection, per-page JSON-LD completeness,
+Shopify feed-vs-markup price/stock truth, sitemap dead-link sample,
+OpenGraph/canonical signals, and a 0-100 readiness score.
 
 Pure HTTP (httpx + BeautifulSoup), no browser and no proxy by default.
 """
@@ -28,7 +31,7 @@ from bs4 import BeautifulSoup
 # Configuration
 # --------------------------------------------------------------------------- #
 
-ACTOR_VERSION = "1.0.0"
+ACTOR_VERSION = "1.1.0"
 EVENT_SITE_AUDITED = "site-audited"
 
 BOT_USER_AGENT = (
@@ -42,17 +45,34 @@ BROWSER_USER_AGENT = (
 REQUEST_TIMEOUT = 30.0
 MAX_HTML_BYTES = 2_500_000
 MAX_CONCURRENT_DOMAINS = 3
+MAX_FEED_COMPARISONS = 3
 
-AI_CRAWLERS = (
-    "GPTBot",
-    "OAI-SearchBot",
-    "ChatGPT-User",
-    "ClaudeBot",
-    "PerplexityBot",
-    "Google-Extended",
-    "CCBot",
-    "Applebot-Extended",
-)
+# role="answer": the bot fetches a page to answer a question now - blocking it costs
+# citations and is scored. role="training": corpus building - blocking it is a
+# legitimate publisher choice, reported but never scored as an error.
+AI_CRAWLERS: dict[str, dict[str, str]] = {
+    "OAI-SearchBot": {"vendor": "OpenAI", "role": "answer"},
+    "ChatGPT-User": {"vendor": "OpenAI", "role": "answer"},
+    "ClaudeBot": {"vendor": "Anthropic", "role": "answer"},
+    "Claude-SearchBot": {"vendor": "Anthropic", "role": "answer"},
+    "Claude-User": {"vendor": "Anthropic", "role": "answer"},
+    "PerplexityBot": {"vendor": "Perplexity", "role": "answer"},
+    "Perplexity-User": {"vendor": "Perplexity", "role": "answer"},
+    "Bingbot": {"vendor": "Microsoft", "role": "answer"},
+    "DuckDuckBot": {"vendor": "DuckDuckGo", "role": "answer"},
+    "GPTBot": {"vendor": "OpenAI", "role": "training"},
+    "Google-Extended": {"vendor": "Google", "role": "training"},
+    "Applebot-Extended": {"vendor": "Apple", "role": "training"},
+    "CCBot": {"vendor": "Common Crawl", "role": "training"},
+    "Meta-ExternalAgent": {"vendor": "Meta", "role": "training"},
+    "Amazonbot": {"vendor": "Amazon", "role": "training"},
+}
+ANSWER_CRAWLERS: tuple[str, ...] = tuple(b for b, m in AI_CRAWLERS.items() if m["role"] == "answer")
+TRAINING_CRAWLERS: tuple[str, ...] = tuple(b for b, m in AI_CRAWLERS.items() if m["role"] == "training")
+FIREWALL_PROBE_BOTS = ("OAI-SearchBot", "PerplexityBot", "ClaudeBot")
+BOT_PROBE_USER_AGENT = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; {bot}/1.0"
+# Paths sampled per crawler when reading robots.txt.
+CONTENT_PATH_SAMPLES = ("/", "/blog/", "/products/")
 
 SKIP_EXTENSIONS = (
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".pdf", ".zip", ".gz",
@@ -150,6 +170,14 @@ def truncate(value: Any, limit: int = 300) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def json_num(value: Any) -> float | None:
+    """Parse a feed or markup price ("45", "45.00", "$45.00") to a float."""
+    try:
+        return float(str(value).replace(",", "").replace("$", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
 # --------------------------------------------------------------------------- #
 # Fetch layer
 # --------------------------------------------------------------------------- #
@@ -180,6 +208,13 @@ class Fetcher:
     def __init__(self, client: httpx.AsyncClient) -> None:
         self._client = client
         self.request_count = 0
+
+    async def get_as(self, url: str, user_agent: str, *, max_bytes: int = MAX_HTML_BYTES) -> FetchResult:
+        """One request with an exact user agent and no browser fallback (firewall probe)."""
+        started = asyncio.get_event_loop().time()
+        result = await self._get_with_ua(url, user_agent, max_bytes)
+        result.elapsed_ms = int((asyncio.get_event_loop().time() - started) * 1000)
+        return result
 
     async def get(self, url: str, *, max_bytes: int = MAX_HTML_BYTES) -> FetchResult:
         started = asyncio.get_event_loop().time()
@@ -280,7 +315,8 @@ def path_status(rules: list[tuple[str, str]], path: str = "/") -> tuple[str, str
     return ("blocked" if best[0] == "disallow" else "allowed"), best[1]
 
 
-def crawler_status(groups: list[dict[str, Any]], bot: str) -> dict[str, Any]:
+def crawler_status(groups: list[dict[str, Any]], bot: str,
+                   paths: tuple[str, ...] = CONTENT_PATH_SAMPLES) -> dict[str, Any]:
     specific: list[tuple[str, str]] = []
     wildcard: list[tuple[str, str]] = []
     for group in groups:
@@ -290,11 +326,12 @@ def crawler_status(groups: list[dict[str, Any]], bot: str) -> dict[str, Any]:
             wildcard.extend(group["rules"])
 
     rules = specific if specific else wildcard
-    root = path_status(rules, "/")
-    sample = path_status(rules, "/blog/")
-    if root[0] == "blocked":
+    decisions = {path: path_status(rules, path) for path in paths}
+    blocked_paths = [path for path, (state, _) in decisions.items() if state == "blocked"]
+    root_state, root_rule = decisions.get("/", ("allowed", None))
+    if root_state == "blocked":
         state = "blocked"
-    elif sample[0] == "blocked":
+    elif blocked_paths:
         state = "partially-blocked"
     elif specific:
         state = "allowed"
@@ -305,9 +342,11 @@ def crawler_status(groups: list[dict[str, Any]], bot: str) -> dict[str, Any]:
 
     return {
         "status": state,
-        "blockedAtRoot": root[0] == "blocked",
-        "blockedPathsSample": sample[1] if sample[0] == "blocked" else None,
-        "matchedRootRule": root[1],
+        "role": AI_CRAWLERS.get(bot, {}).get("role", "unknown"),
+        "vendor": AI_CRAWLERS.get(bot, {}).get("vendor", ""),
+        "blockedAtRoot": root_state == "blocked",
+        "blockedPaths": blocked_paths,
+        "matchedRootRule": root_rule,
         "namedInRobotsTxt": bool(specific),
         "rules": [f"{kind}: {pat}" for kind, pat in rules][:15],
     }
@@ -319,29 +358,36 @@ def crawler_status(groups: list[dict[str, Any]], bot: str) -> dict[str, Any]:
 
 
 def analyze_llms_txt(fetch: FetchResult, name: str) -> dict[str, Any]:
+    """Structure and soft-404 check for /llms.txt and /llms-full.txt."""
+    info: dict[str, Any] = {
+        "name": name,
+        "exists": False,
+        "status": fetch.status,
+        "verdict": "missing",
+        "soft404": False,
+        "sizeBytes": fetch.bytes,
+        "issues": [],
+    }
+    if fetch.error and fetch.status is None:
+        info.update({"verdict": "unreachable", "error": fetch.error})
+        return info
     if fetch.status == 404:
-        return {"name": name, "exists": False, "status": 404, "verdict": "missing", "sizeBytes": 0}
+        return info
     if not fetch.ok:
-        return {
-            "name": name,
-            "exists": False,
-            "status": fetch.status,
-            "verdict": "unreachable" if fetch.error else "missing",
-            "error": fetch.error,
-            "sizeBytes": fetch.bytes,
-        }
+        info["verdict"] = "unreachable"
+        info["error"] = fetch.error or f"HTTP {fetch.status}"
+        return info
 
     body = fetch.text or ""
     looks_html = fetch.is_html or body.lstrip()[:15].lower().startswith(("<!doctype", "<html"))
     if looks_html:
         # Soft 404: many hosts answer 200 with the site's HTML for unknown paths.
-        return {
-            "name": name,
-            "exists": False,
-            "status": fetch.status,
-            "verdict": "soft-404 (HTML served for a text file)",
-            "sizeBytes": fetch.bytes,
-        }
+        info.update({
+            "verdict": "soft-404",
+            "soft404": True,
+            "issues": ["server returned an HTML page for a text file (soft 404)"],
+        })
+        return info
 
     lines = [line for line in body.splitlines() if line.strip()]
     heading = next((line.strip() for line in lines if line.strip().startswith("# ")), "")
@@ -358,13 +404,18 @@ def analyze_llms_txt(fetch: FetchResult, name: str) -> dict[str, Any]:
         issues.append("no markdown links to key pages")
     if len(lines) < 5:
         issues.append("very short (under 5 non-empty lines)")
-    if len(body) > 100_000:
+    if name == "llms.txt" and not has_summary:
+        issues.append("no short summary block under the title")
+    if name == "llms.txt" and len(body) > 100_000:
         issues.append("larger than 100 KB, which is more than answer engines typically read")
+    if re.search(r"</?(div|span|html|body)\b", body[:2000], re.I):
+        issues.append("contains HTML markup instead of plain markdown")
 
     return {
         "name": name,
         "exists": True,
         "status": fetch.status,
+        "soft404": False,
         "sizeBytes": fetch.bytes,
         "contentType": fetch.content_type,
         "lines": len(lines),
@@ -494,6 +545,95 @@ def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Page analysis
 # --------------------------------------------------------------------------- #
+
+
+def product_schema_values(soup: BeautifulSoup) -> dict[str, Any]:
+    """First Product/ProductGroup node on a page: name, price, currency, availability."""
+    found: dict[str, Any] = {
+        "name": "",
+        "price": None,
+        "priceCurrency": "",
+        "availability": "",
+        "hasProductNode": False,
+    }
+    for block in json_ld_blocks(soup):
+        if not block["parsed"]:
+            continue
+        for node in iter_nodes(block["data"]):
+            if not isinstance(node, dict):
+                continue
+            if not {"Product", "ProductGroup"} & set(type_list(node)):
+                continue
+            found["hasProductNode"] = True
+            found["name"] = truncate(node.get("name"), 160)
+            offers = node.get("offers")
+            offer_nodes = list(iter_nodes(offers)) if offers else []
+            if isinstance(offers, dict) and not offer_nodes:
+                offer_nodes = [offers]
+            for offer in offer_nodes:
+                if not isinstance(offer, dict):
+                    continue
+                price = json_num(offer.get("price"))
+                if found["price"] is None and price is not None:
+                    found["price"] = price
+                if not found["priceCurrency"]:
+                    found["priceCurrency"] = truncate(offer.get("priceCurrency"), 12)
+                if not found["availability"]:
+                    found["availability"] = truncate(offer.get("availability"), 120)
+            return found
+    return found
+
+
+def compare_product_truth(samples: list[dict[str, Any]], tolerance: float = 0.011) -> dict[str, Any]:
+    """Compare the store feed with the product page markup (feed is the source of truth).
+
+    A single-variant product is compared exactly; a product group is flagged only when
+    the markup price matches no variant, so normal variant pricing is not a mismatch.
+    Stock is compared only for single-variant products.
+    """
+    mismatches: list[dict[str, Any]] = []
+    checked = 0
+    for sample in samples:
+        if not sample.get("pageFound"):
+            continue
+        schema_price = sample.get("schemaPrice")
+        variant_prices = [p for p in (sample.get("variantPrices") or []) if p is not None]
+        if schema_price is not None and variant_prices:
+            checked += 1
+            if len(variant_prices) == 1:
+                matched = abs(variant_prices[0] - schema_price) <= tolerance
+            else:
+                matched = any(abs(price - schema_price) <= tolerance for price in variant_prices)
+            if not matched:
+                mismatches.append({
+                    "handle": sample["handle"],
+                    "kind": "price",
+                    "feed": variant_prices[0] if len(variant_prices) == 1 else f"{min(variant_prices)}-{max(variant_prices)}",
+                    "schema": schema_price,
+                    "pageUrl": sample.get("pageUrl", ""),
+                })
+        feed_available = sample.get("feedAvailable")
+        schema_availability = sample.get("schemaAvailability") or ""
+        if (feed_available is not None and schema_availability
+                and sample.get("variantCount") == 1):
+            in_stock_markup = "InStock" in schema_availability
+            if feed_available and not in_stock_markup:
+                mismatches.append({"handle": sample["handle"], "kind": "stock", "feed": "in stock",
+                                   "schema": schema_availability, "pageUrl": sample.get("pageUrl", "")})
+            elif not feed_available and in_stock_markup:
+                mismatches.append({"handle": sample["handle"], "kind": "stock", "feed": "sold out",
+                                   "schema": schema_availability, "pageUrl": sample.get("pageUrl", "")})
+
+    priced = [s for s in samples if s.get("pageFound") and s.get("schemaPrice") is not None]
+    if not priced and samples:
+        verdict = "no-markup-price"
+    elif mismatches:
+        verdict = "mismatch"
+    elif checked:
+        verdict = "match"
+    else:
+        verdict = "not-checked"
+    return {"checked": checked, "mismatches": mismatches, "verdict": verdict}
 
 
 def meta_content(soup: BeautifulSoup, *, name: str | None = None, prop: str | None = None) -> str:
@@ -701,6 +841,9 @@ class SiteAuditor:
         checks = {
             "robots": bool(self.cfg.get("checkRobotsTxt", True)),
             "llms": bool(self.cfg.get("checkLlmsTxt", True)),
+            "firewall": bool(self.cfg.get("checkBotFirewall", True)),
+            "productFeed": bool(self.cfg.get("checkProductFeed", True)),
+            "sitemap": bool(self.cfg.get("checkSitemap", True)),
         }
         max_pages = max(1, min(int(self.cfg.get("maxPagesPerDomain", 1) or 1), 5))
 
@@ -717,6 +860,7 @@ class SiteAuditor:
             # robots.txt and llms.txt are often still readable behind a bot wall; report them.
             domain_record["robotsTxt"] = await self._robots(url, checks["robots"])
             domain_record["llmsTxt"] = await self._llms(url, checks["llms"])
+            domain_record["botFirewall"] = await self._bot_firewall(url, checks["firewall"])
             domain_record["aiReadinessScore"] = None
             domain_record["grade"] = "n/a"
             domain_record["scoreBreakdown"] = {}
@@ -745,6 +889,13 @@ class SiteAuditor:
 
         domain_record["robotsTxt"] = await self._robots(url, checks["robots"])
         domain_record["llmsTxt"] = await self._llms(url, checks["llms"])
+        domain_record["botFirewall"] = await self._bot_firewall(
+            domain_record["finalUrl"], checks["firewall"]
+        )
+        domain_record["sitemap"] = await self._sitemap(url, domain_record["robotsTxt"], checks["sitemap"])
+        domain_record["productData"] = await self._product_feed(
+            url, pages, checks["productFeed"]
+        )
 
         domain_record["pageSummary"] = self._page_summary(pages)
         domain_record.update(self._score(domain_record, checks))
@@ -820,9 +971,15 @@ class SiteAuditor:
             "status": None,
             "sitemapDeclared": [],
             "bots": {},
+            "botsChecked": len(AI_CRAWLERS),
+            "answerBotsChecked": len(ANSWER_CRAWLERS),
+            "trainingBotsChecked": len(TRAINING_CRAWLERS),
+            "sampledPaths": list(CONTENT_PATH_SAMPLES),
             "blockedCount": 0,
             "blocked": [],
             "partiallyBlocked": [],
+            "blockedTraining": [],
+            "trainingNote": "Training-crawler blocks are a publisher choice and are never scored as an error.",
         }
         if not enabled:
             return result
@@ -838,10 +995,13 @@ class SiteAuditor:
             result["status"] = result["status"] or fetch.status
 
         if not result["found"]:
-            for bot in AI_CRAWLERS:
+            for bot, meta in AI_CRAWLERS.items():
                 result["bots"][bot] = {
                     "status": "not-specified",
+                    "role": meta["role"],
+                    "vendor": meta["vendor"],
                     "blockedAtRoot": False,
+                    "blockedPaths": [],
                     "namedInRobotsTxt": False,
                     "rules": [],
                 }
@@ -852,13 +1012,205 @@ class SiteAuditor:
         for bot in AI_CRAWLERS:
             info = crawler_status(groups, bot)
             result["bots"][bot] = info
-            if info["status"] == "blocked":
-                result["blockedCount"] += 1
-                result["blocked"].append(bot)
-            elif info["status"] == "partially-blocked":
-                result["blockedCount"] += 1
-                result["partiallyBlocked"].append(bot)
+            if AI_CRAWLERS[bot]["role"] == "answer":
+                if info["status"] == "blocked":
+                    result["blocked"].append(bot)
+                elif info["status"] == "partially-blocked":
+                    result["partiallyBlocked"].append(bot)
+            elif info["status"] in ("blocked", "partially-blocked"):
+                result["blockedTraining"].append(bot)
+        result["blockedCount"] = len(result["blocked"]) + len(result["partiallyBlocked"])
         return result
+
+    # -- bot firewall ------------------------------------------------------- #
+
+    async def _bot_firewall(self, url: str, enabled: bool) -> dict[str, Any]:
+        """Ask the page as answer-engine crawlers: an edge wall that robots.txt never shows."""
+        result: dict[str, Any] = {"enabled": enabled, "probes": [], "blocked": [], "served": [],
+                                  "verdict": "not-probed"}
+        if not enabled:
+            return result
+        for bot in FIREWALL_PROBE_BOTS:
+            probe = await self.fetcher.get_as(url, BOT_PROBE_USER_AGENT.format(bot=bot))
+            if probe.status is None:
+                state = f"no response ({probe.error})"
+            elif 200 <= probe.status < 300:
+                state = "served"
+            elif probe.status in (401, 403, 405, 406, 429, 451, 503):
+                state = "blocked"
+            else:
+                state = f"HTTP {probe.status}"
+            result["probes"].append({"bot": bot, "status": probe.status, "verdict": state})
+            if state == "served":
+                result["served"].append(bot)
+            elif state == "blocked":
+                result["blocked"].append({"bot": bot, "status": probe.status})
+        if result["blocked"]:
+            result["verdict"] = "blocked"
+        elif len(result["served"]) == len(FIREWALL_PROBE_BOTS):
+            result["verdict"] = "all-served"
+        else:
+            result["verdict"] = "no-response"
+        return result
+
+    # -- sitemap ------------------------------------------------------------ #
+
+    async def _sitemap(self, url: str, robots: dict[str, Any], enabled: bool) -> dict[str, Any]:
+        result: dict[str, Any] = {"enabled": enabled, "found": False, "url": None, "urls": 0,
+                                  "sitemapFiles": 0, "lastmodCount": 0, "sampleChecked": 0,
+                                  "deadSamples": []}
+        if not enabled:
+            return result
+        origin = origin_of(url)
+        declared = [u for u in (robots.get("sitemapDeclared") or []) if u.startswith("http")]
+        candidates = list(dict.fromkeys([*declared, f"{origin}/sitemap.xml"]))
+
+        root_fetch = None
+        for candidate in candidates[:3]:
+            fetch = await self.fetcher.get(candidate, max_bytes=1_500_000)
+            if fetch.ok and "<" in (fetch.text or "")[:200]:
+                root_fetch = fetch
+                result.update({"found": True, "url": candidate})
+                break
+        if root_fetch is None:
+            return result
+
+        locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", root_fetch.text)
+        result["lastmodCount"] = len(re.findall(r"<lastmod>", root_fetch.text))
+        page_locs = list(locs)
+        if "<sitemapindex" in root_fetch.text:
+            result["sitemapFiles"] = len(locs)
+            collected: list[str] = []
+            for child in locs[:2]:
+                child_fetch = await self.fetcher.get(child, max_bytes=2_000_000)
+                if child_fetch.ok:
+                    collected.extend(re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", child_fetch.text))
+            page_locs = collected or locs
+        result["urls"] = len(page_locs)
+
+        for candidate in page_locs[:3]:
+            fetch = await self.fetcher.get(candidate, max_bytes=300_000)
+            result["sampleChecked"] += 1
+            if fetch.status is None or fetch.status >= 400:
+                result["deadSamples"].append({"url": truncate(candidate, 200),
+                                              "status": fetch.status, "error": fetch.error})
+        return result
+
+    # -- Shopify product feed truth ----------------------------------------- #
+
+    async def _product_feed(self, url: str, pages: list[dict[str, Any]], enabled: bool) -> dict[str, Any]:
+        """Shopify only: does the product page JSON-LD say the price and stock /products.json sells at?"""
+        origin = origin_of(url)
+        result: dict[str, Any] = {
+            "enabled": enabled,
+            "applicable": False,
+            "feedEndpoint": f"{origin}/products.json",
+            "feedAvailable": False,
+            "comparedProducts": 0,
+            "priceMismatches": 0,
+            "stockMismatches": 0,
+            "mismatches": [],
+            "samples": [],
+            "verdict": "not-checked",
+            "note": "",
+        }
+        if not enabled:
+            result["note"] = "Product feed comparison is turned off in the input."
+            return result
+
+        feed = await self.fetcher.get(f"{origin}/products.json?limit=250", max_bytes=4_000_000)
+        if not feed.ok or "json" not in (feed.content_type or "json").lower():
+            result["verdict"] = "not-shopify"
+            result["note"] = ("No public product feed answered at /products.json, so this is not a Shopify catalogue "
+                              "or the feed is closed. Nothing to compare; the JSON-LD checks above still apply.")
+            return result
+        try:
+            products = json.loads(feed.text).get("products") or []
+        except (json.JSONDecodeError, ValueError, AttributeError):
+            result["verdict"] = "not-shopify"
+            result["note"] = "/products.json answered but did not return a product list."
+            return result
+
+        result["applicable"] = True
+        result["feedAvailable"] = True
+        result["productsListed"] = len(products)
+        feed_by_handle: dict[str, dict[str, Any]] = {}
+        for product in products:
+            if not isinstance(product, dict) or not product.get("handle"):
+                continue
+            variants = [v for v in (product.get("variants") or []) if isinstance(v, dict)]
+            prices = sorted({p for p in (json_num(v.get("price")) for v in variants) if p is not None})
+            feed_by_handle[product["handle"]] = {
+                "title": truncate(product.get("title"), 160),
+                "prices": prices,
+                "available": any(v.get("available") is True for v in variants),
+                "variantCount": len(variants),
+            }
+        if not feed_by_handle:
+            result["verdict"] = "not-checked"
+            result["note"] = "The feed listed no products with a handle."
+            return result
+
+        # Prefer product pages already audited, then in-stock items so the sample is
+        # what a buyer and an answer engine actually land on.
+        handles = [h for h in feed_by_handle if any(f"/products/{h}" in p["url"] for p in pages)]
+        others = [h for h in feed_by_handle if h not in handles and feed_by_handle[h]["available"]]
+        targets = (handles + others or list(feed_by_handle))[:MAX_FEED_COMPARISONS]
+        if not targets:
+            result["verdict"] = "not-checked"
+            return result
+
+        samples: list[dict[str, Any]] = []
+        for handle in targets:
+            feed_info = feed_by_handle[handle]
+            page_url = f"{origin}/products/{handle}"
+            fetch = await self.fetcher.get(page_url)
+            sample: dict[str, Any] = {
+                "handle": handle,
+                "title": feed_info["title"],
+                "pageUrl": page_url,
+                "pageFound": False,
+                "feedPrice": feed_info["prices"][0] if feed_info["prices"] else None,
+                "feedAvailable": feed_info["available"],
+                "variantPrices": feed_info["prices"],
+                "variantCount": feed_info["variantCount"],
+                "schemaPrice": None,
+                "schemaAvailability": "",
+                "pageStatus": fetch.status,
+            }
+            if fetch.ok and fetch.is_html:
+                soup = BeautifulSoup(fetch.text, "lxml")
+                schema = product_schema_values(soup)
+                sample.update({
+                    "pageFound": True,
+                    "schemaPrice": schema.get("price"),
+                    "schemaAvailability": schema.get("availability") or "",
+                    "schemaName": schema.get("name") or "",
+                })
+            samples.append(sample)
+
+        truth = compare_product_truth(samples)
+        mismatches = truth["mismatches"]
+        result.update({
+            "comparedProducts": truth["checked"],
+            "priceMismatches": sum(1 for m in mismatches if m["kind"] == "price"),
+            "stockMismatches": sum(1 for m in mismatches if m["kind"] == "stock"),
+            "mismatches": mismatches,
+            "samples": samples,
+            "verdict": truth["verdict"],
+        })
+        if truth["verdict"] == "match":
+            result["note"] = (f"Shopify feed found ({len(feed_by_handle)} products); {truth['checked']} compared "
+                              "product(s) match the markup price and stock.")
+        elif truth["verdict"] == "mismatch":
+            result["note"] = (f"{len(mismatches)} disagreement(s) across {truth['checked']} compared product(s): the "
+                              "feed is the source of truth, so the markup is what AI answers quote wrong.")
+        elif truth["verdict"] == "no-markup-price":
+            result["note"] = "Sampled product pages carried no schema price, so nothing could be compared."
+        else:
+            result["note"] = "No sampled product carried both a feed price and a markup price."
+        return result
+
 
     # -- llms.txt ----------------------------------------------------------- #
 
@@ -888,7 +1240,9 @@ class SiteAuditor:
 
         primary = result["files"].get("llms.txt", {})
         full = result["files"].get("llms-full.txt", {})
-        if primary.get("exists") and primary.get("verdict") == "valid":
+        if primary.get("soft404"):
+            result["verdict"] = "soft-404"
+        elif primary.get("exists") and primary.get("verdict") == "valid":
             result["verdict"] = "valid" if full.get("exists") else "valid (no llms-full.txt)"
         elif primary.get("exists"):
             result["verdict"] = "present with issues"
@@ -921,8 +1275,17 @@ class SiteAuditor:
 
     def _empty_sections(self, checks: dict[str, bool]) -> dict[str, Any]:
         return {
-            "robotsTxt": {"enabled": checks["robots"], "found": False, "bots": {}, "blockedCount": 0, "blocked": []},
+            "robotsTxt": {"enabled": checks["robots"], "found": False, "bots": {}, "blockedCount": 0,
+                           "blocked": [], "partiallyBlocked": [], "blockedTraining": []},
             "llmsTxt": {"enabled": checks["llms"], "files": {}, "verdict": "not checked"},
+            "botFirewall": {"enabled": checks.get("firewall", True), "probes": [], "blocked": [], "served": [],
+                            "verdict": "not-probed"},
+            "sitemap": {"enabled": checks.get("sitemap", True), "found": False, "urls": 0, "deadSamples": []},
+            "productData": {"enabled": checks.get("productFeed", True), "applicable": False,
+                            "feedAvailable": False, "comparedProducts": 0, "priceMismatches": 0,
+                            "stockMismatches": 0, "mismatches": [], "samples": [],
+                            "verdict": "not-checked",
+                            "note": "The page could not be fetched, so no product page was read."},
             "pageSummary": {"pagesAudited": 0},
             "pagesAudited": 0,
             "pageUrls": [],
@@ -938,21 +1301,31 @@ class SiteAuditor:
         else:
             bots = robots.get("bots") or {}
             credit = 0.0
-            for bot in AI_CRAWLERS:
+            for bot in ANSWER_CRAWLERS:
                 info = bots.get(bot) or {}
-                if info.get("status") in ("blocked",):
-                    credit += 0.0
-                elif info.get("status") == "partially-blocked":
+                status = info.get("status")
+                if status == "partially-blocked":
                     credit += 0.5
+                elif status == "blocked":
+                    credit += 0.0
                 else:
                     credit += 1.0
-            ratio = credit / len(AI_CRAWLERS)
+            ratio = credit / len(ANSWER_CRAWLERS)
+            firewall = record.get("botFirewall") or {}
+            probes = firewall.get("probes") or []
+            blocked_probes = len(firewall.get("blocked") or [])
+            if probes and blocked_probes:
+                # robots.txt may allow the crawler while the edge refuses it.
+                ratio *= max(0.0, 1 - blocked_probes / len(probes))
             components["aiCrawlerAccess"] = {
                 "ratio": round(ratio, 3),
                 "weight": 25,
                 "blocked": robots.get("blocked", []),
                 "partiallyBlocked": robots.get("partiallyBlocked", []),
-                "note": "Share of the 8 AI crawlers with full access.",
+                "blockedTraining": robots.get("blockedTraining", []),
+                "firewallVerdict": firewall.get("verdict"),
+                "note": "Share of the 9 answer crawlers with full access (partial = half), scaled down by any "
+                        "bot-firewall refusal; the 6 training crawlers are reported but never scored.",
             }
 
         # 2) llms.txt (weight 15)
@@ -992,6 +1365,15 @@ class SiteAuditor:
             "weight": 35,
             "note": "JSON-LD coverage 35%, expected type 25%, no parse errors 15%, no missing fields 25%.",
         }
+        product = record.get("productData") or {}
+        compared = int(product.get("comparedProducts") or 0)
+        mismatches = len(product.get("mismatches") or [])
+        if compared and mismatches:
+            penalty = min(0.3, 0.3 * mismatches / compared)
+            components["structuredData"]["ratio"] = round(min(1.0, ratio) * (1 - penalty), 3)
+            components["structuredData"]["feedMismatches"] = mismatches
+            components["structuredData"]["note"] += (" Multiplied down by up to 30% when the product markup "
+                                                      "disagrees with the store feed.")
 
         # 4) Page signals (weight 25)
         if audited:
@@ -1054,12 +1436,36 @@ class SiteAuditor:
                 "fix": f"Allow {bot} on the content paths (keep /cart, /checkout, /account closed) and republish robots.txt.",
             })
         for bot in robots.get("partiallyBlocked") or []:
+            info = (robots.get("bots") or {}).get(bot) or {}
             fixes.append({
                 "severity": "high",
                 "area": "ai-crawler-access",
                 "issue": f"{bot} is blocked on content paths",
-                "why": "Articles and product pages are exactly what AI answers quote, but they are closed to this crawler.",
+                "why": "Blocked paths: " + ", ".join(info.get("blockedPaths") or []) +
+                       ". Articles and product pages are exactly what AI answers quote.",
                 "fix": f"Narrow the {bot} Disallow rules to the paths that really must stay private.",
+            })
+        if robots.get("blockedTraining"):
+            fixes.append({
+                "severity": "info",
+                "area": "ai-crawler-access",
+                "issue": "Training crawlers are blocked (publisher choice, not an error)",
+                "why": "Blocked: " + ", ".join(robots.get("blockedTraining") or []) +
+                       ". These build model training corpora. Blocking them does not stop citations and is not "
+                       "scored as a fault here.",
+                "fix": "No change needed unless the site wants its content in model training data.",
+            })
+
+        firewall = record.get("botFirewall") or {}
+        for probe in firewall.get("blocked") or []:
+            fixes.append({
+                "severity": "critical",
+                "area": "ai-crawler-access",
+                "issue": f"The bot firewall refuses {probe['bot']} with HTTP {probe['status']}",
+                "why": "robots.txt is not the whole story: the page answered the crawler with an error, so the site "
+                       "stays invisible in that assistant even though the rules allow it.",
+                "fix": "Allow known crawler user agents at the bot-management layer, or serve a server-rendered "
+                       "version instead of a challenge page.",
             })
         if robots.get("enabled") and not robots.get("found") and robots.get("status") == 404:
             fixes.append({
@@ -1073,7 +1479,16 @@ class SiteAuditor:
         files = llms.get("files") or {}
         primary = files.get("llms.txt") or {}
         if llms.get("enabled"):
-            if not primary.get("exists") and primary.get("status") == 404:
+            if primary.get("soft404"):
+                fixes.append({
+                    "severity": "medium",
+                    "area": "llms-txt",
+                    "issue": "The server answers /llms.txt with an HTML page (soft 404)",
+                    "why": "Readers that look for llms.txt get the theme instead of a summary, so they ignore it; "
+                           "it also suggests every unknown path returns 200.",
+                    "fix": "Publish a real /llms.txt text file (200, text/plain) or return a real 404 for it.",
+                })
+            elif not primary.get("exists") and primary.get("status") == 404:
                 fixes.append({
                     "severity": "medium",
                     "area": "llms-txt",
@@ -1100,6 +1515,45 @@ class SiteAuditor:
                     "why": "The full variant lets assistants read the whole site context in one request.",
                     "fix": "Add /llms-full.txt with the full text of the important pages, linked from llms.txt.",
                 })
+
+        product = record.get("productData") or {}
+        for mismatch in (product.get("mismatches") or [])[:3]:
+            fixes.append({
+                "severity": "critical",
+                "area": "product-data",
+                "issue": f"Product markup disagrees with the store feed ({mismatch['kind']})",
+                "why": f"/products/{mismatch['handle']}: the feed says {mismatch['feed']}, the JSON-LD says "
+                       f"{mismatch['schema']}. AI answers and shopping surfaces quote the markup, so the buyer sees "
+                       "the wrong price or stock.",
+                "fix": "Emit the selected variant's price and availability from the product object instead of a "
+                       "cached or first-variant value, then re-run.",
+            })
+        if product.get("verdict") == "match" and product.get("comparedProducts"):
+            fixes.append({
+                "severity": "info",
+                "area": "product-data",
+                "issue": "Product markup matches the store feed",
+                "why": f"{product['comparedProducts']} compared product(s): price and stock agree with /products.json.",
+                "fix": "No change needed; re-run after theme or feed changes.",
+            })
+
+        sitemap = record.get("sitemap") or {}
+        if sitemap.get("enabled") and sitemap.get("found") and sitemap.get("deadSamples"):
+            fixes.append({
+                "severity": "medium",
+                "area": "technical",
+                "issue": "Sitemap lists URLs that do not load",
+                "why": "; ".join(f"{d['url']} ({d['status'] or d['error']})" for d in sitemap["deadSamples"][:3]),
+                "fix": "Rebuild the sitemap from live URLs; dead entries waste crawl budget.",
+            })
+        if sitemap.get("enabled") and not sitemap.get("found"):
+            fixes.append({
+                "severity": "low",
+                "area": "technical",
+                "issue": "No readable sitemap.xml",
+                "why": "Crawlers get no URL map; a sitemap declared in robots.txt is the cheapest discovery signal.",
+                "fix": "Publish /sitemap.xml and add a Sitemap line to robots.txt.",
+            })
 
         audited = summary.get("pagesAudited") or 0
         if audited and summary.get("pagesWithJsonLd", 0) < audited:
@@ -1196,10 +1650,15 @@ async def main() -> None:
         cfg = {
             "checkLlmsTxt": bool(payload.get("checkLlmsTxt", True)),
             "checkRobotsTxt": bool(payload.get("checkRobotsTxt", True)),
+            "checkBotFirewall": bool(payload.get("checkBotFirewall", True)),
+            "checkProductFeed": bool(payload.get("checkProductFeed", True)),
+            "checkSitemap": bool(payload.get("checkSitemap", True)),
             "maxPagesPerDomain": int(payload.get("maxPagesPerDomain", 1) or 1),
         }
         Actor.log.info(f"Auditing {len(urls)} site(s): robots={cfg['checkRobotsTxt']}, "
-                       f"llms.txt={cfg['checkLlmsTxt']}, pages/domain={cfg['maxPagesPerDomain']}")
+                       f"llms.txt={cfg['checkLlmsTxt']}, firewall={cfg['checkBotFirewall']}, "
+                       f"product feed={cfg['checkProductFeed']}, sitemap={cfg['checkSitemap']}, "
+                       f"pages/domain={cfg['maxPagesPerDomain']}")
 
         semaphore = asyncio.Semaphore(MAX_CONCURRENT_DOMAINS)
         audited = 0
