@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "shopify-ai-seo-auditor",
     "title": "Shopify AI-Search, SEO & Lead Qualifier",
-    "description": "Audit Shopify stores for AI search visibility: 15 AI crawlers in robots.txt (answer bots scored, training bots ignored), a bot-firewall probe, JSON-LD coverage, feed-vs-markup price/stock mismatches, llms.txt, meta/alt issues, contact email with MX check, 0-100 SEO score, prioritised fixes and a lead-quality tier.",
+    "description": "Audit any Shopify store for AI search visibility: 15 AI crawlers in robots.txt, bot-firewall probe, JSON-LD, feed-vs-markup price and stock, llms.txt, 0-100 score and a lead tier. $20 per 1,000 stores, $14 on Business; a store that cannot be read is never charged.",
     "version": "1.1",
     "buildTag": "latest",
     "meta": {

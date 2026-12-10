@@ -1,6 +1,6 @@
 # AI Crawler, llms.txt & JSON-LD Auditor
 
-**First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
+**First 250 audits free with Apify's $5 monthly credit · $20 per 1,000 after that · a blocked or failed site is never charged — you do not pay for a page you cannot read**
 
 > **Run limit: $0.20 per run by default — about 10 sites.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $2 for 100 sites); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
 
@@ -220,6 +220,25 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
 
 Suggested setup in Console: `site-audited` **$0.02**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.20** — about 10 sites. There is no minimum: a single-site run is charged $0.02.
 
+## Price, plan by plan
+
+| Apify plan | 1,000 items | Per item |
+| --- | --- | --- |
+| Free | $20.00 | $0.02 |
+| Starter | $18.00 | $0.018 |
+| Scale | $16.00 | $0.016 |
+| Business | $14.00 | $0.014 |
+
+The event price is $0.02 on the Free plan and steps down automatically on paid plans — the same event, the same records, nothing to configure.
+
+**What the price means in practice.** Checking one site by hand — 15 crawlers in robots.txt, the bot firewall, llms.txt and llms-full.txt, every JSON-LD block, sitemap samples — takes 20 to 40 minutes. At $0.02 it is two cents, and 1,000 sites is $20 on Free or $14 on Business.
+
+**You are never charged for a site that could not be read.** A 200-domain list where 30 sites return 403 charges 170 events, not 200, and those 30 still come back with `status: "error"` plus their robots.txt and llms.txt report, because a 403 homepage often hides a very readable robots.txt.
+
+**A site that blocks the answer crawlers is invisible no matter how good the copy is**, and nothing in analytics shows it. This is the check that shows it — per crawler, per path, with the edge firewall tested separately.
+
+**The first 250 sites are covered by Apify's $5 monthly credit** — enough to score a whole competitor set before paying anything.
+
 ## Run limit: $0.20 per run by default
 
 This Actor is published with **Maximum cost per run = $0.20**, which is about **10 audited sites** at $0.02 each (one domain record plus its page records still count as one `site-audited` charge). A first test run therefore stays in cents, and a long domain list cannot produce a surprise bill.
@@ -249,6 +268,18 @@ There is no minimum charge: one site costs $0.02, and a site that comes back `st
 - **llms.txt validity is structural, not content quality.** It checks title, summary, links, section count, size and soft-404 — a human still judges whether the summary is any good.
 - **The product feed check is Shopify-specific.** Other platforms expose no public feed without keys, so those sites get `productData.verdict: "not-shopify"` and the JSON-LD checks only.
 - Only public pages are requested, one domain at a time, three domains in parallel. Respect each site's terms when running large lists.
+
+## The other three Actors in this set
+
+Same URL, different question, same billing rule: you pay only for the items that were actually read.
+
+| Actor | Question it answers | Price |
+| --- | --- | --- |
+| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.02 / store |
+| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.02 / company |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+
+Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
 
 ## Local development
 

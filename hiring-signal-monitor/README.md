@@ -1,6 +1,6 @@
 # Hiring Signal Monitor — Company Job Board Tracker
 
-**First 250 company scans free with Apify's $5 monthly credit · Companies that cannot be read are not charged**
+**First 250 company scans free with Apify's $5 monthly credit · $20 per 1,000 after that · a company that cannot be read is never charged — no board found, no charge**
 
 Point it at a list of companies. It finds *which* job board each one uses — Greenhouse, Lever, Ashby, Workable, Personio or Teamtailor — reads that board over its public API, and returns every open role with location, department, posting date and salary. Schedule it and each run also tells you what is **new** and what **closed** since last time, which is the part that turns a job list into a sales or recruiting signal.
 
@@ -144,6 +144,25 @@ Pay per event:
 - **A company that cannot be read is not charged** — no board found, HTTP error, timeout or unparseable answer is reported in the `company` record with `status: "error"` and costs nothing.
 - Set a maximum cost per run (e.g. $0.20) to cap a run at ten companies; the Actor stops cleanly when the limit is reached and marks `stoppedEarly` in the summary.
 
+## Price, plan by plan
+
+| Apify plan | 1,000 items | Per item |
+| --- | --- | --- |
+| Free | $20.00 | $0.02 |
+| Starter | $18.00 | $0.018 |
+| Scale | $16.00 | $0.016 |
+| Business | $14.00 | $0.014 |
+
+The event price is $0.02 on the Free plan and steps down automatically on paid plans — the same event, the same records, nothing to configure.
+
+**What the price means in practice.** Reading one company's board by hand — finding the ATS, paging the roles, comparing with last week — takes 10 to 20 minutes and is out of date the next morning. A scheduled run is $0.02 per company, $20 per 1,000 on Free and $14 on Business.
+
+**You are never charged for a company that could not be read.** No board found, an HTTP error, a timeout or an unparseable answer still produces a `company` record with `status: "error"` and costs nothing — a 500-company target list charges only for the boards that answered.
+
+**A hiring signal is worthless if you notice it a month late.** Daily runs cost two cents a company and tell you the week a department opened three roles — or stopped.
+
+**The first 250 companies are covered by Apify's $5 monthly credit.**
+
 ## Schedule it
 
 1. Save the input.
@@ -160,6 +179,18 @@ Pay per event:
 - `hiringMomentum` is a plain rule over the counts (new vs open vs closed), not a prediction. Read it together with `openRoles`.
 - Greenhouse boards are read in full (departments and offices included) even when descriptions are off; job descriptions are only written to the dataset when `includeDescriptions` is on.
 - Public job data only: no candidate, contact or personal data is collected.
+
+## The other three Actors in this set
+
+Same URL, different question, same billing rule: you pay only for the items that were actually read.
+
+| Actor | Question it answers | Price |
+| --- | --- | --- |
+| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.02 / store |
+| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.02 / site |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+
+Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
 
 ## Output schema
 

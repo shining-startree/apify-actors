@@ -1,6 +1,6 @@
 # Shopify AI-Search, SEO & Lead Qualifier
 
-**First 250 audits free with Apify's $5 monthly credit · Blocked/failed sites are not charged**
+**First 250 audits free with Apify's $5 monthly credit · $20 per 1,000 after that · a blocked or failed store is never charged — you do not pay for a page you cannot read**
 
 > **Run limit: $0.20 per run by default — about 10 stores.** That keeps a first test cheap. Auditing a bigger list? Raise **Maximum cost per run** in the run options before you start (e.g. $2 for 100 stores); the Actor stops cleanly at the limit and marks `stoppedEarly` in the run summary. Nothing above the limit is charged.
 
@@ -232,6 +232,25 @@ Your payout is 80% of revenue minus platform usage. At $0.02 per store that is r
 
 Suggested monetization setup: `store-audited` **$0.02**, `apify-default-dataset-item` removed, and a default **Maximum cost per run of $0.20** — about 10 audited stores. There is no minimum: a single-store run is charged $0.02.
 
+## Price, plan by plan
+
+| Apify plan | 1,000 items | Per item |
+| --- | --- | --- |
+| Free | $20.00 | $0.02 |
+| Starter | $18.00 | $0.018 |
+| Scale | $16.00 | $0.016 |
+| Business | $14.00 | $0.014 |
+
+The event price is $0.02 on the Free plan and steps down automatically on paid plans — the same event, the same records, nothing to configure.
+
+**What the price means in practice.** A manual pass over one store — robots.txt, 15 crawlers, JSON-LD on ten product pages, feed-versus-markup, llms.txt, meta, alt text, contact route — is 20 to 40 minutes of careful work. At $0.02 it is two cents, and 1,000 stores is $20 on Free or $14 on Business.
+
+**You are never charged for a store that could not be read.** A 200-URL list where 30 stores sit behind a bot wall charges 170 events, not 200, and the 30 still come back as records with `status: "error"` and their robots.txt report — so the list has no silent holes and the bill has no ghosts.
+
+**Every week a store stays unreadable, the AI answer to a buyer's question comes from a competitor's page.** The audit is how you find out which stores those are, before the next outreach email.
+
+**The first 250 stores are covered by Apify's $5 monthly credit** — a whole niche audited before you pay anything.
+
 ## Run limit: $0.20 per run by default
 
 This Actor is published with **Maximum cost per run = $0.20**, which is about **10 audited stores** at $0.02 each. A first test run therefore stays in cents, and a long URL list cannot produce a surprise bill.
@@ -260,6 +279,18 @@ There is no minimum charge: one store costs $0.02, and a store that comes back `
 - **No CAPTCHA solving and no login.** Password-protected or bot-walled stores come back with `status: "error"` and the HTTP status.
 - **Estimates, not guarantees.** `productCountEstimate` comes from the product sitemap; prices come from the sampled products only (`priceBasis` says how many).
 - Only publicly reachable pages are requested, at a polite rate (one request at a time per store, 3 stores in parallel). Honour the target site's terms when you run it against a list.
+
+## The other three Actors in this set
+
+Same URL, different question, same billing rule: you pay only for the items that were actually read.
+
+| Actor | Question it answers | Price |
+| --- | --- | --- |
+| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.02 / site |
+| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.02 / company |
+| [Link Preview API](https://apify.com/starlightseolab/link-preview-api) | What does this URL look like when it is shared | $0.01 / URL |
+
+Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
 
 ## Local development
 

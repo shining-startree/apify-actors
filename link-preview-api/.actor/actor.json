@@ -2,7 +2,7 @@
     "actorSpecification": 1,
     "name": "link-preview-api",
     "title": "Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL",
-    "description": "Turn any URL into one ready-to-show link preview: title, description, site name, preview image verified with real dimensions and dominant colour, favicon, OpenGraph, Twitter Card, oEmbed, schema.org summary, feeds and redirect chain. Bulk URLs, no browser, no API key. Pages that cannot be read are not charged.",
+    "description": "Turn any URL into one ready-to-show preview: title, description, site name, image measured for size and colour, favicon, OpenGraph, Twitter Card, oEmbed, schema.org, feeds and redirects. Bulk, no browser. $10 per 1,000; unreadable pages are never charged.",
     "version": "1.0",
     "buildTag": "latest",
     "meta": {

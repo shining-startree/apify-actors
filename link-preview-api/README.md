@@ -1,6 +1,6 @@
 # Link Preview API — OpenGraph, Twitter Card & oEmbed for Any URL
 
-**First 500 previews free with Apify's $5 monthly credit · Pages that cannot be read are not charged**
+**First 500 previews free with Apify's $5 monthly credit · $10 per 1,000 after that · a page that cannot be read is never charged — a 404, a 403 or a dead image costs you nothing**
 
 One URL in, one ready-to-show link preview out: title, description, site name, a **preview image verified with its real dimensions, weight and dominant colour**, favicon, OpenGraph, Twitter Card, oEmbed, a compact schema.org summary, feed discovery and the full redirect chain.
 
@@ -188,6 +188,25 @@ Not charged:
 
 Platform usage is **included** — there is no separate compute or proxy bill.
 
+## Price, plan by plan
+
+| Apify plan | 1,000 previews | Per preview |
+| --- | --- | --- |
+| Free | $10.00 | $0.01 |
+| Starter | $9.00 | $0.009 |
+| Scale | $8.00 | $0.008 |
+| Business | $7.00 | $0.007 |
+
+The event price is $0.01 on the Free plan and steps down automatically on paid plans — the same record, nothing to configure.
+
+**What the price means in practice.** Writing and maintaining an unfurler — HTML parsing, charset, relative URLs, oEmbed, image verification — is a day of work and a bug list forever. A preview is $0.01, $10 per 1,000 on Free and $7 on Business.
+
+**You are never charged for a page that could not be read.** A 403, a DNS failure, a timeout, a PDF, or an HTML page with no title, description and image at all costs nothing, so a 10,000-URL cache can be refreshed without paying for the dead half.
+
+**One broken preview in a chat message or a CRM record is a link nobody clicks.** This returns the image dimensions and a `loads` flag, so a 404 `og:image` is caught before it ships.
+
+**The first 500 previews are covered by Apify's $5 monthly credit.**
+
 ## Limits and what this does not do
 
 - **No JavaScript rendering.** Tags injected client-side (some SPAs, some Shopify apps) are invisible to a plain HTTP fetch. That is the trade for speed and price; a browser-based fetch is a different product.
@@ -195,6 +214,18 @@ Platform usage is **included** — there is no separate compute or proxy bill.
 - **Body caps**: 3 MB of HTML, 2.5 MB per image, 512 KB per oEmbed response.
 - Icons are reported from the page's `<link rel="icon">` tags; the Actor does not download every candidate (the preview image is the one that is verified).
 - `dominantColor` is an approximation from a downscaled thumbnail, not a brand palette.
+
+## The other three Actors in this set
+
+Same URL, different question, same billing rule: you pay only for the items that were actually read.
+
+| Actor | Question it answers | Price |
+| --- | --- | --- |
+| [Shopify AI-Search, SEO & Lead Qualifier](https://apify.com/starlightseolab/shopify-ai-seo-auditor) | Can AI answer engines read this Shopify catalogue — and is the store worth pitching? | $0.02 / store |
+| [AI Crawler, llms.txt & JSON-LD Auditor](https://apify.com/starlightseolab/ai-crawler-schema-auditor) | Can AI crawlers read any site: robots.txt, llms.txt, JSON-LD, bot firewall | $0.02 / site |
+| [Hiring Signal Monitor](https://apify.com/starlightseolab/hiring-signal-monitor) | Is this company hiring right now, and in which department | $0.02 / company |
+
+Run them on the same list and the outputs line up: audit a site, check whether the company behind it is hiring, then see how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all three.
 
 ## Development
 
