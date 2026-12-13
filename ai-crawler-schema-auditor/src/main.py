@@ -931,7 +931,7 @@ class SiteAuditor:
             page_findings_list = page_findings(page)
             page_record = {
                 "recordType": "page",
-                "domain": domain,
+                "domain": domain_record["domain"],
                 "url": page["url"],
                 "status": page["status"],
                 "auditedAt": domain_record["auditedAt"],
@@ -1712,6 +1712,7 @@ async def main() -> None:
                             "recordType": "domain",
                             "url": normalize_url(url),
                             "inputUrl": url,
+                            "domain": registrable_domain(urlparse(normalize_url(url)).netloc),
                             "auditedAt": now_iso(),
                             "status": "error",
                             "errors": [f"{type(exc).__name__}: {truncate(exc, 200)}"],
