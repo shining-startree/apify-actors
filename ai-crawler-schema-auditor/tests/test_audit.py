@@ -20,6 +20,7 @@ from src.main import (  # noqa: E402
     TRAINING_CRAWLERS,
     FetchResult,
     SiteAuditor,
+    analyze_json_ld,
     analyze_llms_txt,
     compare_product_truth,
     crawler_status,
@@ -184,6 +185,29 @@ class ProductTruthTest(unittest.TestCase):
         values = product_schema_values(soup)
         self.assertEqual(values["price"], 45.0)
         self.assertIn("InStock", values["availability"])
+
+    def test_product_group_aggregate_offer_is_a_product(self):
+        soup = BeautifulSoup(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProductGroup",'
+            '"name":"Wool Runner","offers":{"@type":"AggregateOffer","priceCurrency":"USD",'
+            '"lowPrice":"120.00","highPrice":"120.00","availability":"https://schema.org/InStock"}}</script>',
+            "lxml",
+        )
+        values = product_schema_values(soup)
+        self.assertTrue(values["hasProductNode"])
+        self.assertEqual(values["price"], 120.0)
+        self.assertEqual(values["priceCurrency"], "USD")
+
+    def test_product_group_is_not_an_offer_without_price(self):
+        soup = BeautifulSoup(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProductGroup",'
+            '"name":"Trail Tee","hasVariant":[{"@type":"Product","name":"Trail Tee S",'
+            '"offers":{"@type":"Offer","price":"32.00","priceCurrency":"USD"}}]}</script>',
+            "lxml",
+        )
+        ld = analyze_json_ld(soup)
+        self.assertNotIn("offer without price", ld["productIssues"])
+        self.assertNotIn("offer without priceCurrency", ld["productIssues"])
 
 
 class FixListTest(unittest.TestCase):

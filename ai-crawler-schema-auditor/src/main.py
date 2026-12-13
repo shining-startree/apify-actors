@@ -483,6 +483,32 @@ def is_empty(value: Any) -> bool:
     return False
 
 
+def product_offers(product: dict[str, Any]) -> list[dict[str, Any]]:
+    """Offers for a Product or ProductGroup node.
+
+    A ProductGroup keeps price and stock on an AggregateOffer or on the variants
+    under hasVariant, so both shapes are read before calling a product unpriced.
+    """
+    offers = product.get("offers")
+    nodes = [o for o in iter_nodes(offers) if isinstance(o, dict)] if offers else []
+    if isinstance(offers, dict) and not nodes:
+        nodes = [offers]
+    if not nodes and product.get("hasVariant"):
+        variants = product["hasVariant"]
+        variants = variants if isinstance(variants, list) else [variants]
+        for variant in variants:
+            if isinstance(variant, dict):
+                nodes.extend(product_offers(variant))
+    return nodes
+
+
+def offer_price(offer: dict[str, Any]) -> Any:
+    """AggregateOffer keeps the number in lowPrice instead of price."""
+    if offer.get("price") is not None:
+        return offer["price"]
+    return offer.get("lowPrice")
+
+
 def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
     blocks = json_ld_blocks(soup)
     nodes: list[dict[str, Any]] = []
@@ -507,11 +533,11 @@ def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
 
     product_issues: list[str] = []
     for node in nodes:
-        if "Product" not in type_list(node):
+        if not {"Product", "ProductGroup"} & set(type_list(node)):
             continue
         offers = node.get("offers")
-        offer_nodes = list(iter_nodes(offers)) if offers else []
-        has_price = any(not is_empty(o.get("price")) for o in offer_nodes)
+        offer_nodes = product_offers(node)
+        has_price = any(not is_empty(offer_price(o)) for o in offer_nodes)
         has_currency = any(not is_empty(o.get("priceCurrency")) for o in offer_nodes)
         if offers and not has_price:
             product_issues.append("offer without price")
@@ -566,14 +592,10 @@ def product_schema_values(soup: BeautifulSoup) -> dict[str, Any]:
                 continue
             found["hasProductNode"] = True
             found["name"] = truncate(node.get("name"), 160)
-            offers = node.get("offers")
-            offer_nodes = list(iter_nodes(offers)) if offers else []
-            if isinstance(offers, dict) and not offer_nodes:
-                offer_nodes = [offers]
-            for offer in offer_nodes:
+            for offer in product_offers(node):
                 if not isinstance(offer, dict):
                     continue
-                price = json_num(offer.get("price"))
+                price = json_num(offer_price(offer))
                 if found["price"] is None and price is not None:
                     found["price"] = price
                 if not found["priceCurrency"]:
@@ -698,7 +720,7 @@ def analyze_page(html: str, page_url: str, is_home: bool) -> dict[str, Any]:
         "Organization": ("Organization", "LocalBusiness", "WebSite"),
         "Article": ("Article", "NewsArticle", "BlogPosting"),
         "WebPage": ("WebPage", "AboutPage", "ContactPage", "CollectionPage", "SoftwareApplication"),
-        "Product": ("Product",),
+        "Product": ("Product", "ProductGroup"),
         "FAQPage": ("FAQPage",),
         "SoftwareApplication": ("SoftwareApplication", "WebApplication"),
     }.get(expected, (expected,))

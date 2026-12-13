@@ -20,6 +20,7 @@ from src.main import (  # noqa: E402
     TRAINING_BOTS,
     FetchResult,
     StoreAuditor,
+    analyze_json_ld,
     analyze_llms_file,
     bot_access,
     compare_product_truth,
@@ -134,6 +135,48 @@ class ProductTruthTest(unittest.TestCase):
         self.assertTrue(values["hasProductNode"])
         self.assertEqual(values["price"], 45.0)
         self.assertEqual(values["priceCurrency"], "USD")
+
+    def test_product_group_with_aggregate_offer_is_a_product(self):
+        """Shopify emits ProductGroup + AggregateOffer; it must not read as unpriced."""
+        soup = BeautifulSoup(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProductGroup",'
+            '"name":"Wool Runner","productGroupID":"WR","offers":{"@type":"AggregateOffer",'
+            '"priceCurrency":"USD","lowPrice":"120.00","highPrice":"120.00","offerCount":12,'
+            '"availability":"https://schema.org/InStock"}}</script>',
+            "lxml",
+        )
+        values = product_schema_values(soup)
+        self.assertTrue(values["hasProductNode"])
+        self.assertEqual(values["price"], 120.0)
+        self.assertEqual(values["priceCurrency"], "USD")
+        self.assertEqual(values["availability"], "https://schema.org/InStock")
+
+    def test_product_group_price_read_from_variant(self):
+        soup = BeautifulSoup(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProductGroup",'
+            '"name":"Trail Tee","hasVariant":[{"@type":"Product","name":"Trail Tee S",'
+            '"offers":{"@type":"Offer","price":"32.00","priceCurrency":"USD"}}]}</script>',
+            "lxml",
+        )
+        values = product_schema_values(soup)
+        self.assertEqual(values["price"], 32.0)
+        self.assertEqual(values["priceCurrency"], "USD")
+
+    def test_json_ld_report_counts_a_product_group_once(self):
+        soup = BeautifulSoup(
+            '<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProductGroup",'
+            '"name":"Wool Runner","image":"https://cdn.test/w.jpg","brand":{"@type":"Brand","name":"Allbirds"},'
+            '"offers":{"@type":"AggregateOffer","lowPrice":"120.00","priceCurrency":"USD"},'
+            '"hasVariant":[{"@type":"Product","name":"Wool Runner 8"},'
+            '{"@type":"Product","name":"Wool Runner 9"}]}</script>',
+            "lxml",
+        )
+        ld = analyze_json_ld(soup)
+        self.assertTrue(ld["hasProduct"])
+        self.assertEqual(ld["products"], 1)
+        self.assertTrue(ld["productDetails"][0]["hasPrice"])
+        self.assertEqual(ld["productDetails"][0]["missing"], [])
+        self.assertTrue(ld["productDetails"][0]["isGroup"])
 
 
 class ScoringTest(unittest.TestCase):

@@ -474,14 +474,10 @@ def product_schema_values(soup: BeautifulSoup) -> dict[str, Any]:
                 continue
             found["hasProductNode"] = True
             found["name"] = truncate(node.get("name"), 160)
-            offers = node.get("offers")
-            offer_nodes = list(iter_nodes(offers)) if offers else []
-            if isinstance(offers, dict) and not offer_nodes:
-                offer_nodes = [offers]
-            for offer in offer_nodes:
+            for offer in product_offers(node):
                 if not isinstance(offer, dict):
                     continue
-                price = json_num(offer.get("price"))
+                price = json_num(offer_price(offer))
                 if found["price"] is None and price is not None:
                     found["price"] = price
                 if not found["priceCurrency"]:
@@ -601,6 +597,33 @@ def type_list(node: dict[str, Any]) -> list[str]:
     return [str(raw)] if raw else []
 
 
+def product_offers(product: dict[str, Any]) -> list[dict[str, Any]]:
+    """Offers for a Product or ProductGroup node.
+
+    Shopify emits ProductGroup with an AggregateOffer (lowPrice/highPrice) or no
+    offers at all, leaving price and stock on the variants under hasVariant.
+    Both shapes are read here so a variant product is never scored as "no price".
+    """
+    offers = product.get("offers")
+    nodes = [o for o in iter_nodes(offers) if isinstance(o, dict)] if offers else []
+    if isinstance(offers, dict) and not nodes:
+        nodes = [offers]
+    if not nodes and product.get("hasVariant"):
+        variants = product["hasVariant"]
+        variants = variants if isinstance(variants, list) else [variants]
+        for variant in variants:
+            if isinstance(variant, dict):
+                nodes.extend(product_offers(variant))
+    return nodes
+
+
+def offer_price(offer: dict[str, Any]) -> Any:
+    """AggregateOffer keeps the number in lowPrice instead of price."""
+    if offer.get("price") is not None:
+        return offer["price"]
+    return offer.get("lowPrice")
+
+
 def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
     blocks = json_ld_blocks(soup)
     nodes: list[dict[str, Any]] = []
@@ -616,22 +639,35 @@ def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
         for t in type_list(node):
             types[t] = types.get(t, 0) + 1
 
-    products = [n for n in nodes if "Product" in type_list(n)]
+    products = [n for n in nodes if {"Product", "ProductGroup"} & set(type_list(n))]
+    # Variant Products referenced from hasVariant describe the same product,
+    # not extra products, so they are not counted a second time.
+    variant_nodes: list[dict[str, Any]] = []
+    for node in products:
+        if "ProductGroup" not in type_list(node):
+            continue
+        variants = node.get("hasVariant")
+        variants = variants if isinstance(variants, list) else ([variants] if variants else [])
+        variant_nodes.extend(v for v in variants if isinstance(v, dict))
+    if variant_nodes:
+        products = [n for n in products if n not in variant_nodes]
     product_detail: list[dict[str, Any]] = []
     for product in products:
         offers = product.get("offers")
-        offer_nodes = [o for o in iter_nodes(offers)] if offers else []
+        offer_nodes = product_offers(product)
         price = None
         currency = None
         availability = None
         for offer in offer_nodes:
-            if offer.get("price") is not None and price is None:
-                price = offer.get("price")
+            price_value = offer_price(offer)
+            if price_value is not None and price is None:
+                price = price_value
                 currency = offer.get("priceCurrency")
             availability = availability or offer.get("availability")
         detail = {
             "name": truncate(product.get("name"), 120),
-            "hasOffers": bool(offers),
+            "isGroup": "ProductGroup" in type_list(product),
+            "hasOffers": bool(offers) or bool(offer_nodes),
             "hasPrice": price is not None,
             "priceCurrency": currency,
             "hasAvailability": bool(availability),
@@ -643,7 +679,7 @@ def analyze_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
             "missing": [
                 label
                 for label, present in (
-                    ("offers", bool(offers)),
+                    ("offers", bool(offers) or bool(offer_nodes)),
                     ("offers.price", price is not None),
                     ("offers.priceCurrency", bool(currency)),
                     ("image", bool(product.get("image"))),
