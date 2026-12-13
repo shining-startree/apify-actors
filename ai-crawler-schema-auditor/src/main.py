@@ -27,6 +27,8 @@ import httpx
 from apify import Actor
 from bs4 import BeautifulSoup
 
+from . import egress, report
+
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
@@ -208,6 +210,12 @@ class Fetcher:
     def __init__(self, client: httpx.AsyncClient) -> None:
         self._client = client
         self.request_count = 0
+        self.egress: egress.EgressConfig | None = None
+
+    def attach_egress(self, gate: "egress.EgressConfig | None") -> None:
+        """The unblocker is used by get() only; get_as() is the firewall probe and
+        must keep reporting a refusal instead of retrying it away."""
+        self.egress = gate
 
     async def get_as(self, url: str, user_agent: str, *, max_bytes: int = MAX_HTML_BYTES) -> FetchResult:
         """One request with an exact user agent and no browser fallback (firewall probe)."""
@@ -224,6 +232,21 @@ class Fetcher:
             if retry.status != result.status and retry.status is not None:
                 result = retry
                 result.headers["x-auditor-ua-fallback"] = "browser"
+        if self.egress is not None and self.egress.enabled and egress.looks_blocked(result.status, result.text):
+            alt = await egress.fetch(self.egress, url, max_bytes=min(max_bytes, self.egress.max_bytes))
+            if alt is not None and not egress.looks_blocked(alt.get("status"), alt.get("text")):
+                result = FetchResult(
+                    url=url,
+                    status=alt.get("status"),
+                    final_url=alt.get("finalUrl") or url,
+                    text=alt.get("text") or "",
+                    content_type=alt.get("contentType") or "",
+                    bytes=alt.get("bytes") or 0,
+                    error=None if (alt.get("status") or 0) < 400 else f"HTTP {alt.get('status')}",
+                    headers=dict(alt.get("headers") or {}),
+                )
+                result.headers["x-unblocker"] = "1"
+                egress.note_saved(self.egress)
         result.elapsed_ms = int((asyncio.get_event_loop().time() - started) * 1000)
         return result
 
@@ -1680,7 +1703,15 @@ async def main() -> None:
             "checkProductFeed": bool(payload.get("checkProductFeed", True)),
             "checkSitemap": bool(payload.get("checkSitemap", True)),
             "maxPagesPerDomain": int(payload.get("maxPagesPerDomain", 1) or 1),
+            "egress": egress.read_config(payload),
         }
+        gate: egress.EgressConfig = cfg["egress"]
+        if gate.unblocker:
+            await egress.resolve_proxy(gate, Actor, payload)
+            if gate.proxy_url:
+                Actor.log.info(f"Unblocker fallback: blocked pages only, budget {gate.budget_bytes} bytes")
+            else:
+                Actor.log.warning(f"Unblocker fallback requested but no proxy URL: {gate.last_error}")
         Actor.log.info(f"Auditing {len(urls)} site(s): robots={cfg['checkRobotsTxt']}, "
                        f"llms.txt={cfg['checkLlmsTxt']}, firewall={cfg['checkBotFirewall']}, "
                        f"product feed={cfg['checkProductFeed']}, sitemap={cfg['checkSitemap']}, "
@@ -1697,6 +1728,7 @@ async def main() -> None:
             headers={"User-Agent": BOT_USER_AGENT},
         ) as client:
             fetcher = Fetcher(client)
+            fetcher.attach_egress(gate)
             auditor = SiteAuditor(fetcher, cfg)
 
             async def run_one(url: str) -> None:
@@ -1742,16 +1774,32 @@ async def main() -> None:
 
             await asyncio.gather(*(run_one(url) for url in urls))
 
-        await Actor.set_value(
-            "SUMMARY",
-            {
-                "audited": audited,
-                "requested": len(urls),
-                "stoppedEarly": stopped_early,
-                "generatedAt": now_iso(),
-                "actorVersion": ACTOR_VERSION,
-            },
+        summary = {
+            "audited": audited,
+            "requested": len(urls),
+            "stoppedEarly": stopped_early,
+            "generatedAt": now_iso(),
+            "actorVersion": ACTOR_VERSION,
+        }
+        summary.update(gate.summary())
+        report_md = report.render_markdown(
+            title="AI crawler & schema audit",
+            subtitle=f"{audited} of {len(urls)} site(s) audited · {summary['generatedAt']}",
+            summary=summary,
+            notes=[gate.line() or "",
+                   "Scores come from robots.txt, llms.txt, JSON-LD, the bot-firewall probe and a sitemap sample."],
+            footer="AI Crawler Check · Apify Actor v" + ACTOR_VERSION,
         )
+        report_html = report.render_html(
+            title="AI crawler & schema audit",
+            subtitle=f"{audited} of {len(urls)} site(s) audited",
+            summary=summary,
+            notes=[gate.line() or ""],
+            footer="AI Crawler Check · Apify Actor v" + ACTOR_VERSION,
+        )
+        summary.update(await report.publish(Actor, report_md, report_html))
+        await Actor.set_value("SUMMARY", summary)
+        await egress.aclose()
         message = f"Audited {audited}/{len(urls)} site(s)."
         if stopped_early:
             message += " Stopped early: per-run spending limit reached."

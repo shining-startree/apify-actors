@@ -20,7 +20,7 @@ from typing import Any
 import httpx
 from apify import Actor
 
-from . import unfurl
+from . import egress, report, unfurl
 from .unfurl import (
     HTML_ACCEPT,
     FetchError,
@@ -92,6 +92,7 @@ def read_input(payload: dict[str, Any] | None) -> dict[str, Any]:
         "includeImageDetails": bool(payload.get("includeImageDetails", True)),
         "includeOembed": bool(payload.get("includeOembed", True)),
         "userAgent": (payload.get("userAgent") or "").strip() or None,
+        "egress": egress.read_config(payload),
     }
 
 
@@ -139,9 +140,51 @@ def non_html_record(url: str, fetched: dict[str, Any], kind: str, image: dict[st
     return record
 
 
+def from_unblocker(alt: dict[str, Any]) -> dict[str, Any]:
+    """Turn one unblocker response into the shape the rest of the actor reads."""
+    text = alt.get("text") or ""
+    return {
+        "finalUrl": alt.get("finalUrl") or "",
+        "statusCode": alt.get("status"),
+        "headers": alt.get("headers") or {},
+        "body": text.encode("utf-8", "replace"),
+        "redirects": [],
+        "elapsedMs": None,
+        "truncated": False,
+        "viaUnblocker": True,
+    }
+
+
+def error_record(url: str, exc: FetchError) -> dict[str, Any]:
+    return {
+        "url": url,
+        "ok": False,
+        "kind": "error",
+        "finalUrl": url,
+        "domain": domain_of(url),
+        "statusCode": exc.status_code,
+        "contentType": None,
+        "redirects": [],
+        "elapsedMs": None,
+        "fetchedAt": now_iso(),
+        "truncated": False,
+        "cardType": None,
+        "preview": None,
+        "twitter": None,
+        "oembed": None,
+        "structuredData": None,
+        "feeds": [],
+        "warnings": [],
+        "error": {"code": exc.code, "message": exc.message, "statusCode": exc.status_code},
+    }
+
+
 async def build_record(client: httpx.AsyncClient, url: str, cfg: dict[str, Any]) -> dict[str, Any]:
     timeout = cfg["timeoutSecs"]
     user_agent = cfg["userAgent"]
+    gate: egress.EgressConfig | None = cfg.get("egress")
+    unblocker_used = False
+
     try:
         fetched = await fetch(
             client,
@@ -152,27 +195,30 @@ async def build_record(client: httpx.AsyncClient, url: str, cfg: dict[str, Any])
             user_agent=user_agent,
         )
     except FetchError as exc:
-        return {
-            "url": url,
-            "ok": False,
-            "kind": "error",
-            "finalUrl": url,
-            "domain": domain_of(url),
-            "statusCode": exc.status_code,
-            "contentType": None,
-            "redirects": [],
-            "elapsedMs": None,
-            "fetchedAt": now_iso(),
-            "truncated": False,
-            "cardType": None,
-            "preview": None,
-            "twitter": None,
-            "oembed": None,
-            "structuredData": None,
-            "feeds": [],
-            "warnings": [],
-            "error": {"code": exc.code, "message": exc.message, "statusCode": exc.status_code},
-        }
+        # A refusal is exactly the case the fallback exists for: one retry, and
+        # only when the input asked for it and the byte budget still allows it.
+        if gate is not None and gate.enabled and egress.looks_blocked(exc.status_code, None):
+            alt = await egress.fetch(gate, url, user_agent=user_agent)
+            if alt is not None and not egress.looks_blocked(alt.get("status"), alt.get("text")):
+                fetched = from_unblocker(alt)
+                unblocker_used = True
+                egress.note_saved(gate)
+            else:
+                return error_record(url, exc)
+        else:
+            return error_record(url, exc)
+    else:
+        if gate is not None and gate.enabled:
+            try:
+                body_text = decode_body(fetched["body"], fetched["headers"])
+            except Exception:  # noqa: BLE001
+                body_text = ""
+            if egress.looks_blocked(fetched["statusCode"], body_text):
+                alt = await egress.fetch(gate, url, user_agent=user_agent)
+                if alt is not None and not egress.looks_blocked(alt.get("status"), alt.get("text")):
+                    fetched = from_unblocker(alt)
+                    unblocker_used = True
+                    egress.note_saved(gate)
 
     kind = content_kind(fetched["headers"].get("content-type", ""))
     if kind == "image":
@@ -181,9 +227,15 @@ async def build_record(client: httpx.AsyncClient, url: str, cfg: dict[str, Any])
             if cfg["includeImageDetails"]
             else None
         )
-        return non_html_record(url, fetched, "image", image)
+        record = non_html_record(url, fetched, "image", image)
+        if unblocker_used:
+            record["viaUnblocker"] = True
+        return record
     if kind != "html":
-        return non_html_record(url, fetched, kind, None)
+        record = non_html_record(url, fetched, kind, None)
+        if unblocker_used:
+            record["viaUnblocker"] = True
+        return record
 
     html = decode_body(fetched["body"], fetched["headers"])
     page = parse_html(html, fetched["finalUrl"])
@@ -205,13 +257,16 @@ async def build_record(client: httpx.AsyncClient, url: str, cfg: dict[str, Any])
     if cfg["includeOembed"] and page.get("oembed"):
         oembed = await fetch_oembed(client, page["oembed"]["url"], timeout=timeout, user_agent=user_agent)
 
-    return build_preview(
+    record = build_preview(
         url=url,
         fetched=fetched,
         page=page,
         image=image_details,
         oembed=oembed,
     )
+    if unblocker_used:
+        record["viaUnblocker"] = True
+    return record
 
 
 def is_chargeable(record: dict[str, Any]) -> bool:
@@ -229,6 +284,13 @@ async def main() -> None:
     async with Actor:
         payload = await Actor.get_input() or {}
         cfg = read_input(payload)
+        gate: egress.EgressConfig = cfg["egress"]
+        if gate.unblocker:
+            await egress.resolve_proxy(gate, Actor, payload)
+            if gate.proxy_url:
+                Actor.log.info("Unblocker fallback is on: blocked pages only, budget %d bytes", gate.budget_bytes)
+            else:
+                Actor.log.warning("Unblocker fallback was requested but no proxy URL is available: %s", gate.last_error)
         urls: list[str] = cfg["urls"]
 
         if not urls:
@@ -244,6 +306,7 @@ async def main() -> None:
 
         semaphore = asyncio.Semaphore(cfg["maxConcurrency"])
         counts = {"done": 0, "ok": 0, "failed": 0, "charged": 0}
+        report_rows: list[dict[str, Any]] = []
         stopped_early = False
         charged_urls: set[str] = set()
         started = time.perf_counter()
@@ -285,6 +348,7 @@ async def main() -> None:
                         }
 
                     counts["done"] += 1
+                    report_rows.append(record)
                     if not record.get("ok"):
                         counts["failed"] += 1
                         Actor.log.info(
@@ -317,20 +381,55 @@ async def main() -> None:
 
             await asyncio.gather(*(run_one(url) for url in urls))
 
-        await Actor.set_value(
-            "SUMMARY",
-            {
-                "urlsRequested": len(urls),
-                "previewsGenerated": counts["ok"],
-                "failed": counts["failed"],
-                "charged": counts["charged"],
-                "skippedInputs": cfg["skipped"],
-                "stoppedEarly": stopped_early,
-                "elapsedSecs": round(time.perf_counter() - started, 2),
-                "generatedAt": now_iso(),
-                "actorVersion": ACTOR_VERSION,
-            },
+        summary = {
+            "urlsRequested": len(urls),
+            "previewsGenerated": counts["ok"],
+            "failed": counts["failed"],
+            "charged": counts["charged"],
+            "skippedInputs": cfg["skipped"],
+            "stoppedEarly": stopped_early,
+            "elapsedSecs": round(time.perf_counter() - started, 2),
+            "generatedAt": now_iso(),
+            "actorVersion": ACTOR_VERSION,
+        }
+        summary.update(gate.summary())
+
+        rows = []
+        for item in report_rows[:200]:
+            preview = item.get("preview") or {}
+            rows.append([
+                item.get("url"),
+                "ok" if item.get("ok") else (item.get("error") or {}).get("code", "failed"),
+                item.get("cardType"),
+                preview.get("title"),
+                preview.get("description"),
+                (item.get("redirects") or [{}])[-1].get("statusCode") if item.get("redirects") else item.get("statusCode"),
+                "unblocker" if item.get("viaUnblocker") else "direct",
+            ])
+        notes = [gate.line() or ""]
+        if stopped_early:
+            notes.append("Stopped early: the per-run spending limit was reached.")
+        report_md = report.render_markdown(
+            title="Link previews",
+            subtitle=f"{counts['ok']} preview(s) from {len(urls)} URL(s) · {summary['generatedAt']}",
+            summary=summary,
+            table_headers=["URL", "Result", "Card", "Title", "Description", "HTTP", "Read via"],
+            table_rows=rows,
+            notes=notes,
+            footer="Link Preview API · Apify Actor v" + ACTOR_VERSION,
         )
+        report_html = report.render_html(
+            title="Link previews",
+            subtitle=f"{counts['ok']} preview(s) from {len(urls)} URL(s)",
+            summary=summary,
+            table_headers=["URL", "Result", "Card", "Title", "Description", "HTTP", "Read via"],
+            table_rows=rows,
+            notes=notes,
+            footer="Link Preview API · Apify Actor v" + ACTOR_VERSION,
+        )
+        summary.update(await report.publish(Actor, report_md, report_html))
+        await Actor.set_value("SUMMARY", summary)
+        await egress.aclose()
         message = (
             f"{counts['ok']}/{len(urls)} URL(s) previewed, {counts['failed']} unreadable (not charged)."
         )

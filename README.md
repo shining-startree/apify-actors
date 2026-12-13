@@ -1,6 +1,6 @@
 # Apify Store 판매용 Actor 4종
 
-찬별 님(별빛데이터랩)의 Apify Store 수익화용 Actor 네 개. 전부 브라우저·프록시 없이 **순수 HTTP(httpx + BeautifulSoup + apify SDK 4.x)** 로만 동작해서 서버비가 액터 1회당 1센트 미만이다.
+Starlight Web Lab의 Apify Store 판매용 Actor 네 개. 전부 브라우저·프록시 없이 **순수 HTTP(httpx + BeautifulSoup + apify SDK 4.x)** 로만 동작해서 서버비가 액터 1회당 1센트 미만이다.
 
 | | Actor 1 | Actor 2 | Actor 3 | Actor 4 |
 |---|---|---|---|---|
@@ -54,6 +54,32 @@ shopify-ai-seo-auditor/
 5. **Publish to Store** 신청 → 심사(보통 1~3일). 심사에서 보는 것: README 품질, 입력 예시, 실제 실행 성공, 요금 투명성 — 세 가지 모두 README에 들어가 있다.
 6. 배포 후 한 번 테스트 실행해서 `store-audited`/`site-audited` 이벤트가 결제되는지 Console의 **Analytics → Revenue** 에서 확인.
 
+## 차단 페이지 폴백 + 실행 리포트 (v1.2, 2026-12-14)
+
+네 액터 모두 두 가지가 늘었다. **입력 스키마**에 `unblockerFallback`, `unblockerMaxBytes`,
+`unblockerBudgetBytes`, `unblockerProxyUrl`, `proxyConfiguration`이 추가되었고, 실행이 끝나면
+`REPORT_MD`·`REPORT_HTML` 두 파일이 키-값 스토어에 저장된다.
+
+### 1) 부분 프록시/Unblocker 폴백 — 비용이 새지 않는 구조
+
+| 항목 | 값 | 근거 |
+|---|---|---|
+| 기본값 | **꺼짐** | 켜지 않으면 프록시 비용이 0원 |
+| 발동 조건 | 401·403·406·429·503 또는 챌린지 문구가 있는 페이지만 | 정상 페이지는 절대 프록시로 가지 않음 |
+| 1회 상한 | `unblockerMaxBytes` 300KB (기본) | 메타 태그·스키마를 읽을 만큼만 |
+| 실행 상한 | `unblockerBudgetBytes` 2MB (기본) | 20페이지 감사에서 최대 $0.003 수준 |
+| 비용 회계 | `SUMMARY`에 `unblockerAttempts`·`unblockerPagesSaved`·`unblockerBytes`·`unblockerBudgetExhausted` | 실행마다 실제 사용량 확인 가능 |
+| 봇 방화벽 프로브 | 폴백 **미적용** (`get_as` 경로) | 차단 사실 자체가 진단 결과이므로 재시도로 지우면 안 됨 |
+
+주거용 프록시($8/GB)를 기본값으로 쓰면 20페이지 감사에서 $0.048이 나와 $0.05 판매가를 전부 먹는다.
+그래서 "전부 프록시"가 아니라 "막힌 페이지만, 예산 안에서"로 고정했다.
+
+### 2) 리포트 파일 (REPORT_MD · REPORT_HTML)
+
+실행이 끝나면 `Actor.set_value("REPORT_MD", ...)`와 `"REPORT_HTML"`로 요약 문서를 남긴다.
+HTML은 인쇄 CSS를 포함한 단독 파일이라 그대로 고객에게 전달하거나 PDF로 인쇄할 수 있다.
+`SUMMARY`에도 `reportMarkdownKey`·`reportHtmlKey`·각 파일 바이트 수가 들어간다.
+
 ## 로컬 실행
 
 ```bash
@@ -89,5 +115,15 @@ python3 src/main.py ../.local-test/actor1-input.json
 
 ## 남은 일
 
-- Apify 계정 생성·약관 동의·배포·스토어 심사 신청은 찬별 님이 직접 해야 한다(계정·결제 주체 문제).
+- Apify 계정 생성·약관 동의·배포·스토어 심사 신청은 계정 주인이 직접 해야 한다(계정·결제 주체 문제).
+  계정 표시명은 개인 이름 대신 **Starlight Web Lab**으로 둔다(아래 「브랜드」 절).
 - 배포 후 첫 실행에서 남은 이슈가 있으면 `src/main.py`를 고쳐 다시 `apify push` 하면 된다.
+
+## 브랜드 — Starlight Web Lab (2026-12-14)
+
+- 저장소·스토어 문안의 표시명은 **Starlight Web Lab**으로 통일한다(개인 이름 사용 안 함).
+- Apify **계정 표시명**(Console → Settings → Profile → First/Last name 또는 표시 이름)도
+  `Starlight Web Lab`으로 바꾼다. 계정 핸들(`starlightseolab`)과 액터 URL은 그대로 두었다 —
+  이미 README·스토어 링크가 그 주소를 가리키고 있고, 핸들을 바꾸면 모든 액터 URL이 바뀐다.
+- 이 변경은 Console 로그인이 필요해 코드로는 끝낼 수 없다. 토큰/세션이 없는 상태에서 대신
+  누르지 않았다.

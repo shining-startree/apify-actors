@@ -56,6 +56,26 @@ Pure HTTP: no browser, no proxies, seconds per site.
 
 Both `robots.txt` and `llms.txt` are looked for at the domain root **and** in the directory of the URL you give, so sub-path sites (project pages, app subdirectories) are checked where their files actually live.
 
+## Blocked pages and the run report (v1.2)
+
+Two options and two files were added in v1.2.
+
+**`unblockerFallback`** (off by default). When a page answers 401/403/429/503 or a
+challenge interstitial, that page alone is retried once through Apify's Unblocker proxy.
+At most `unblockerMaxBytes` (default 300 KB) is read per page, and the fallback stops
+once `unblockerBudgetBytes` (default 2 MB) has been spent — so a 20-page run costs about
+three tenths of a cent instead of the forty-eight a residential proxy would cost for every
+page. Pass `unblockerProxyUrl` to use your own unblocking proxy instead. The run summary
+reports `unblockerAttempts`, `unblockerPagesSaved`, `unblockerBytes` and
+`unblockerBudgetExhausted`, and every record read through the fallback carries
+`viaUnblocker: true`.
+
+**`REPORT_MD` and `REPORT_HTML`.** At the end of the run both are written to the
+key-value store: a Markdown summary and a self-contained printable HTML page with the
+run summary, the results table and a note on what the fallback did. Open them from the
+run page in the console or fetch them from the API — no extra step and no third-party
+service.
+
 ## Output
 
 Two record types per site: one **domain** record (robots, llms.txt, score, fixes) and one **page** record per audited page (JSON-LD, meta, findings). Filter by `recordType` in the dataset view.
@@ -110,8 +130,8 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
     "enabled": true,
     "verdict": "valid",
     "files": {
-      "llms.txt":      { "exists": true, "status": 200, "soft404": false, "sizeBytes": 3573, "title": "# Starlight SEO Lab — AI Search & JSON-LD Tools", "linkCount": 7,  "sectionCount": 5, "hasSummaryBlock": true,  "verdict": "valid" },
-      "llms-full.txt": { "exists": true, "status": 200, "soft404": false, "sizeBytes": 9020, "title": "# Starlight SEO Lab — full text",               "linkCount": 11, "sectionCount": 8, "hasSummaryBlock": false, "verdict": "valid" }
+      "llms.txt":      { "exists": true, "status": 200, "soft404": false, "sizeBytes": 3573, "title": "# Starlight Web Lab — AI Search & JSON-LD Tools", "linkCount": 7,  "sectionCount": 5, "hasSummaryBlock": true,  "verdict": "valid" },
+      "llms-full.txt": { "exists": true, "status": 200, "soft404": false, "sizeBytes": 9020, "title": "# Starlight Web Lab — full text",               "linkCount": 11, "sectionCount": 8, "hasSummaryBlock": false, "verdict": "valid" }
     }
   },
   "sitemap": {

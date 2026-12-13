@@ -26,6 +26,8 @@ from urllib.parse import quote, urljoin, urlparse, urlunparse
 import httpx
 from apify import Actor
 
+from . import egress, report
+
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
@@ -311,6 +313,10 @@ class Fetcher:
     def __init__(self, client: httpx.AsyncClient) -> None:
         self._client = client
         self.requests = 0
+        self.egress: egress.EgressConfig | None = None
+
+    def attach_egress(self, gate: "egress.EgressConfig | None") -> None:
+        self.egress = gate
 
     async def get(self, url: str, *, accept: str = "*/*", max_bytes: int = MAX_BODY_BYTES) -> Response:
         self.requests += 1
@@ -333,7 +339,7 @@ class Fetcher:
                     text = body.decode(response.encoding or "utf-8", "replace")
                 except (LookupError, UnicodeDecodeError):
                     text = body.decode("utf-8", "replace")
-                return Response(
+                result = Response(
                     url=str(response.url),
                     status=response.status_code,
                     text=text,
@@ -341,6 +347,20 @@ class Fetcher:
                     headers={k.lower(): v for k, v in response.headers.items()},
                     error=None if response.status_code < 400 else f"HTTP {response.status_code}",
                 )
+                if self.egress is not None and self.egress.enabled and egress.looks_blocked(result.status, result.text):
+                    alt = await egress.fetch(self.egress, url, max_bytes=min(max_bytes, self.egress.max_bytes))
+                    if alt is not None and not egress.looks_blocked(alt.get("status"), alt.get("text")):
+                        result = Response(
+                            url=alt.get("finalUrl") or str(response.url),
+                            status=alt.get("status"),
+                            text=alt.get("text") or "",
+                            content_type=alt.get("contentType") or "",
+                            headers=dict(alt.get("headers") or {}),
+                            error=None if (alt.get("status") or 0) < 400 else f"HTTP {alt.get('status')}",
+                        )
+                        result.headers["x-unblocker"] = "1"
+                        egress.note_saved(self.egress)
+                return result
         except httpx.TimeoutException:
             return Response(url=url, error="timeout")
         except httpx.HTTPError as exc:
@@ -1191,7 +1211,15 @@ async def main() -> None:
             "onlyNewSinceLastRun": bool(payload.get("onlyNewSinceLastRun", False)),
             "newWithinDays": max(1, min(int(payload.get("newWithinDays", 7) or 7), 90)),
             "detectAts": bool(payload.get("detectAts", True)),
+            "egress": egress.read_config(payload),
         }
+        gate: egress.EgressConfig = cfg["egress"]
+        if gate.unblocker:
+            await egress.resolve_proxy(gate, Actor, payload)
+            if gate.proxy_url:
+                Actor.log.info(f"Unblocker fallback: blocked pages only, budget {gate.budget_bytes} bytes")
+            else:
+                Actor.log.warning(f"Unblocker fallback requested but no proxy URL: {gate.last_error}")
         Actor.log.info(
             f"Scanning {len(targets)} company target(s) | jobs/company={cfg['maxJobsPerCompany']} "
             f"| descriptions={cfg['includeDescriptions']} | onlyNew={cfg['onlyNewSinceLastRun']}"
@@ -1208,6 +1236,7 @@ async def main() -> None:
             headers={"User-Agent": BROWSER_USER_AGENT},
         ) as client:
             fetcher = Fetcher(client)
+            fetcher.attach_egress(gate)
             scanner = Scanner(fetcher, cfg)
 
             async def run_one(target: str) -> None:
@@ -1257,20 +1286,36 @@ async def main() -> None:
 
             await asyncio.gather(*(run_one(target) for target in targets))
 
-        await Actor.set_value(
-            "SUMMARY",
-            {
-                "requested": len(targets),
-                "companiesScanned": counts["scanned"],
-                "companiesOk": counts["ok"],
-                "companiesFailed": counts["failed"],
-                "jobsReturned": counts["jobs"],
-                "newJobs": counts["new"],
-                "stoppedEarly": stopped_early,
-                "generatedAt": now_iso(),
-                "actorVersion": ACTOR_VERSION,
-            },
+        summary = {
+            "requested": len(targets),
+            "companiesScanned": counts["scanned"],
+            "companiesOk": counts["ok"],
+            "companiesFailed": counts["failed"],
+            "jobsReturned": counts["jobs"],
+            "newJobs": counts["new"],
+            "stoppedEarly": stopped_early,
+            "generatedAt": now_iso(),
+            "actorVersion": ACTOR_VERSION,
+        }
+        summary.update(gate.summary())
+        report_md = report.render_markdown(
+            title="Hiring signal scan",
+            subtitle=f"{counts['ok']} of {len(targets)} board(s) · {summary['generatedAt']}",
+            summary=summary,
+            notes=[gate.line() or "",
+                   "New and closed roles are computed against the previous run stored in the key-value store."],
+            footer="Job Board Tracker · Apify Actor v" + ACTOR_VERSION,
         )
+        report_html = report.render_html(
+            title="Hiring signal scan",
+            subtitle=f"{counts['ok']} of {len(targets)} board(s)",
+            summary=summary,
+            notes=[gate.line() or ""],
+            footer="Job Board Tracker · Apify Actor v" + ACTOR_VERSION,
+        )
+        summary.update(await report.publish(Actor, report_md, report_html))
+        await Actor.set_value("SUMMARY", summary)
+        await egress.aclose()
         message = (
             f"Scanned {counts['ok']}/{len(targets)} company board(s): {counts['jobs']} job record(s), "
             f"{counts['new']} new. {counts['failed']} could not be read and were not charged."

@@ -196,6 +196,26 @@ Same URL, three more answers, same billing rule: you pay only for the items that
 
 Run them on the same list: see whether the company is hiring, whether AI can read the site it sells from, and how the link renders in the mail you send. Each returns plain dataset records, so one sheet holds all of them.
 
+## Blocked pages and the run report (v1.2)
+
+Two options and two files were added in v1.2.
+
+**`unblockerFallback`** (off by default). When a page answers 401/403/429/503 or a
+challenge interstitial, that page alone is retried once through Apify's Unblocker proxy.
+At most `unblockerMaxBytes` (default 300 KB) is read per page, and the fallback stops
+once `unblockerBudgetBytes` (default 2 MB) has been spent — so a 20-page run costs about
+three tenths of a cent instead of the forty-eight a residential proxy would cost for every
+page. Pass `unblockerProxyUrl` to use your own unblocking proxy instead. The run summary
+reports `unblockerAttempts`, `unblockerPagesSaved`, `unblockerBytes` and
+`unblockerBudgetExhausted`, and every record read through the fallback carries
+`viaUnblocker: true`.
+
+**`REPORT_MD` and `REPORT_HTML`.** At the end of the run both are written to the
+key-value store: a Markdown summary and a self-contained printable HTML page with the
+run summary, the results table and a note on what the fallback did. Open them from the
+run page in the console or fetch them from the API — no extra step and no third-party
+service.
+
 ## Output schema
 
 `results` — the default dataset: one `company` record per input company, then one `job` record per open role.

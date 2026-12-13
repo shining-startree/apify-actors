@@ -60,6 +60,43 @@
             "default": 1,
             "minimum": 1,
             "maximum": 5
+        },
+        "unblockerFallback": {
+            "title": "Retry blocked pages through the unblocker (costs proxy usage)",
+            "type": "boolean",
+            "description": "Off by default. When a page answers 401/403/429/503 or a challenge interstitial, retry that page once through Apify's Unblocker proxy. Only blocked pages go through it, at most unblockerMaxBytes each, and the fallback stops once unblockerBudgetBytes is spent. The run summary reports attempts, recovered pages and bytes.",
+            "editor": "checkbox",
+            "default": false
+        },
+        "unblockerMaxBytes": {
+            "title": "Unblocker: max bytes per page",
+            "type": "integer",
+            "description": "Cap for one unblocked response. 300000 (300 KB) is enough for a page head and its structured data.",
+            "editor": "number",
+            "default": 300000,
+            "minimum": 20000,
+            "maximum": 2000000
+        },
+        "unblockerBudgetBytes": {
+            "title": "Unblocker: per-run byte budget",
+            "type": "integer",
+            "description": "Total bytes the fallback may download in one run. When it is used up, every remaining page is read over plain HTTP only. 2000000 (2 MB) keeps the cost around one cent.",
+            "editor": "number",
+            "default": 2000000,
+            "minimum": 50000,
+            "maximum": 20000000
+        },
+        "unblockerProxyUrl": {
+            "title": "Unblocker: your own proxy URL (optional)",
+            "type": "string",
+            "description": "If you already have an unblocking proxy, paste its URL (http://user:pass@host:port) and the fallback uses it instead of Apify's Unblocker group.",
+            "editor": "textfield"
+        },
+        "proxyConfiguration": {
+            "title": "Apify proxy for the fallback",
+            "type": "object",
+            "description": "Apify proxy settings used only for the unblocker fallback. Leave it empty to use the Unblocker group when the fallback is on.",
+            "editor": "proxy"
         }
     },
     "required": [
