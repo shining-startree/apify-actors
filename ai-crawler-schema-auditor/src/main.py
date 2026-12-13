@@ -872,6 +872,10 @@ class SiteAuditor:
         home = await self.fetcher.get(url)
         domain_record["homepageStatus"] = home.status
         domain_record["finalUrl"] = home.final_url or url
+        # the domain is the one that answered, not the one that was typed
+        redirected = registrable_domain(urlparse(domain_record["finalUrl"]).netloc)
+        if redirected:
+            domain_record["domain"] = redirected
         domain_record["https"] = urlparse(domain_record["finalUrl"]).scheme == "https"
         domain_record["responseTimeMs"] = home.elapsed_ms
 
