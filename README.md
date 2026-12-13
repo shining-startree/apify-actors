@@ -77,7 +77,7 @@ python3 src/main.py ../.local-test/actor1-input.json
   - 가짜 쇼피파이 스토어(로컬 서버)로 **가격 불일치($45 피드 vs $39 마크업) + 재고 불일치(InStock vs OutOfStock) + 표본 3종 중 변형가 상품 오탐 없음 + 봇 방화벽 403** 모두 검출 확인
   - 비쇼피파이 사이트(`ai-schema-generator`)를 넣으면 Shopify 아님·리드 C로 정상 분류 (68/C)
   - 죽은 도메인/403 사이트 → `status: "error"`, `seoScore: null`, robots는 계속 보고
-- **Actor 2** — `https://shining-startree.github.io/ai-schema-generator/`
+- **Actor 2** — `https://schema.starlightweblab.com/`
   - robots.txt를 하위 경로(`/ai-schema-generator/robots.txt`)에서 찾아냄, 15종 크롤러(답변 9/학습 6) 허용 확인
   - llms.txt·llms-full.txt 구조 검사(soft-404 구분), 봇 방화벽 3종 UA 프로브 = all-served, 사이트맵 13 URL 표본 3건 정상
   - AI 준비 점수 **100(A)**

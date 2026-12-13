@@ -44,7 +44,7 @@ Pure HTTP: no browser, no proxies, seconds per site.
 
 ```json
 {
-  "urls": ["https://shining-startree.github.io/ai-schema-generator/"],
+  "urls": ["https://schema.starlightweblab.com/"],
   "checkLlmsTxt": true,
   "checkRobotsTxt": true,
   "checkBotFirewall": true,
@@ -60,24 +60,24 @@ Both `robots.txt` and `llms.txt` are looked for at the domain root **and** in th
 
 Two record types per site: one **domain** record (robots, llms.txt, score, fixes) and one **page** record per audited page (JSON-LD, meta, findings). Filter by `recordType` in the dataset view.
 
-### Domain record (real run against `https://shining-startree.github.io/ai-schema-generator/`, trimmed)
+### Domain record (real run against `https://schema.starlightweblab.com/`, trimmed)
 
 ```json
 {
   "recordType": "domain",
-  "url": "https://shining-startree.github.io/ai-schema-generator/",
-  "domain": "github.io",
+  "url": "https://schema.starlightweblab.com/",
+  "domain": "starlightweblab.com",
   "status": "ok",
   "https": true,
   "pagesAudited": 2,
   "pageUrls": [
-    "https://shining-startree.github.io/ai-schema-generator/",
-    "https://shining-startree.github.io/ai-schema-generator/meta-previewer/"
+    "https://schema.starlightweblab.com/",
+    "https://schema.starlightweblab.com/meta-previewer/"
   ],
   "robotsTxt": {
     "found": true,
-    "robotsUrl": "https://shining-startree.github.io/ai-schema-generator/robots.txt",
-    "sitemapDeclared": ["https://shining-startree.github.io/ai-schema-generator/sitemap.xml"],
+    "robotsUrl": "https://schema.starlightweblab.com/robots.txt",
+    "sitemapDeclared": ["https://schema.starlightweblab.com/sitemap.xml"],
     "botsChecked": 15,
     "answerBotsChecked": 9,
     "trainingBotsChecked": 6,
@@ -116,7 +116,7 @@ Two record types per site: one **domain** record (robots, llms.txt, score, fixes
   },
   "sitemap": {
     "found": true,
-    "url": "https://shining-startree.github.io/ai-schema-generator/sitemap.xml",
+    "url": "https://schema.starlightweblab.com/sitemap.xml",
     "urls": 13,
     "sitemapFiles": 0,
     "lastmodCount": 0,

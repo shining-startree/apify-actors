@@ -10,7 +10,7 @@
             "description": "Sites to audit, one URL per line. Any page works: the crawler checks robots.txt, /llms.txt and the JSON-LD of the page you give it.",
             "editor": "stringList",
             "prefill": [
-                "https://shining-startree.github.io/ai-schema-generator/"
+                "https://schema.starlightweblab.com/"
             ],
             "items": {
                 "type": "string"
